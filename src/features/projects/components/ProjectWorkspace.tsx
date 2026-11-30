@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { fetchGenerationProgress } from '../../../shared/api/generation-progress-api';
@@ -111,33 +111,48 @@ export function ProjectWorkspace({ active, status, reachedStatus, selector, chil
     { id: 'report', label: t('Báo cáo', 'Report'), value: enabled.report ? t('Sẵn sàng', 'Ready') : undefined },
   ] satisfies { id: WorkflowStepId; label: string; value?: number | string; hint?: string; warning?: boolean }[];
 
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
   return (
     <div className="flex min-w-0 flex-wrap md:flex-nowrap">
-      <nav aria-label="Các bước của dự án" className="w-full border-b border-border-default bg-neutral-primary-soft px-3 py-5 md:w-[232px] md:shrink-0 md:border-b-0 md:border-r">
-        <p className="mb-2 px-3 text-xs font-semibold text-body-subtle">{t('Quy trình', 'Workflow')}</p>
-        {steps.map((step, index) => {
-          const isActive = active === step.id;
-          const done = isWorkflowStepCompleted(step.id, status, active);
-          const reason = disabledDescriptions[step.id];
-          const className = `flex items-center gap-2.5 rounded-control px-3 py-2.5 text-sm ${!enabled[step.id]
-            ? 'text-fg-disabled' : isActive ? 'bg-neutral-primary-soft font-semibold text-heading' : 'text-body hover:bg-neutral-primary-soft'}`;
-          const content = <>
-            <span className="font-mono text-xs text-body-subtle">{String(index + 1).padStart(2, '0')}</span>{' '}
-            <span className="flex-1">{t(step.label[0], step.label[1])}</span>
-            {generating[step.id] ? <Loader2 size={14} className="animate-spin text-fg-brand" role="img" aria-label={t('Đang sinh', 'Generating')} />
-              : done && <Check size={14} className="text-fg-success-strong" aria-hidden="true" />}
-          </>;
-          return enabled[step.id] ? <Link key={step.id}
-            to={projectWorkflowPath(project.id, step.id === 'analysis' ? undefined : step.id, scope)}
-            aria-current={isActive ? 'page' : undefined} className={className}>{content}</Link>
-            : <span key={step.id} aria-disabled="true" title={reason ? t(...reason) : undefined} className={className}>{content}</span>;
-        })}
+      <nav aria-label="Các bước của dự án" className="w-full border-b border-border-default bg-neutral-primary-soft px-3 py-3 md:py-5 md:w-[232px] md:shrink-0 md:border-b-0 md:border-r">
+        <div className="flex items-center justify-between px-3 md:px-0">
+          <p className="mb-2 text-xs font-semibold text-body-subtle">{t('Quy trình', 'Workflow')}</p>
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen((prev) => !prev)}
+            aria-expanded={mobileNavOpen}
+            className="md:hidden mb-2 inline-flex items-center gap-1 rounded-control px-2 py-1 text-xs font-semibold text-heading hover:bg-neutral-secondary-soft"
+          >
+            <span>{mobileNavOpen ? t('▲ Thu gọn', '▲ Collapse') : t('▼ Xem các bước', '▼ View steps')}</span>
+          </button>
+        </div>
+        <div className={`${mobileNavOpen ? 'block' : 'hidden'} md:block space-y-0.5`}>
+          {steps.map((step, index) => {
+            const isActive = active === step.id;
+            const done = isWorkflowStepCompleted(step.id, status, active);
+            const reason = disabledDescriptions[step.id];
+            const className = `flex items-center gap-2.5 rounded-control px-3 py-2.5 text-sm ${!enabled[step.id]
+              ? 'text-fg-disabled' : isActive ? 'bg-neutral-primary-soft font-semibold text-heading' : 'text-body hover:bg-neutral-primary-soft'}`;
+            const content = <>
+              <span className="font-mono text-xs text-body-subtle">{String(index + 1).padStart(2, '0')}</span>{' '}
+              <span className="flex-1">{t(step.label[0], step.label[1])}</span>
+              {generating[step.id] ? <Loader2 size={14} className="animate-spin text-fg-brand" role="img" aria-label={t('Đang sinh', 'Generating')} />
+                : done && <Check size={14} className="text-fg-success-strong" aria-hidden="true" />}
+            </>;
+            return enabled[step.id] ? <Link key={step.id}
+              to={projectWorkflowPath(project.id, step.id === 'analysis' ? undefined : step.id, scope)}
+              onClick={() => setMobileNavOpen(false)}
+              aria-current={isActive ? 'page' : undefined} className={className}>{content}</Link>
+              : <span key={step.id} aria-disabled="true" title={reason ? t(...reason) : undefined} className={className}>{content}</span>;
+          })}
+        </div>
       </nav>
-      <div className="w-full min-w-0 flex-1 px-6 pb-12 pt-6 lg:px-7">
+      <div className="w-full min-w-0 flex-1 px-4 py-4 sm:px-6 sm:pb-12 sm:pt-6 lg:px-7">
         <ProjectPageHeader {...header} status={status} reachedStatus={reachedStatus} failedStep={steps.findIndex((step) => step.id === active) + 1} compact />
         {selector}
-        <section aria-label={t('Tiến độ quy trình', 'Workflow progress')} className="mb-6 overflow-x-auto rounded-base border border-border-default bg-neutral-primary">
-          <div className="grid min-w-0 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-[repeat(7,minmax(0,1fr))]">
+        <section aria-label={t('Tiến độ quy trình', 'Workflow progress')} className="mb-6 overflow-x-auto rounded-base border border-border-default bg-neutral-primary no-scrollbar">
+          <div className="flex overflow-x-auto sm:grid min-w-0 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-[repeat(7,minmax(0,1fr))]">
             {stages.map((stage) => {
               const done = isWorkflowStepCompleted(stage.id, status, active);
               const working = stage.id === current;
@@ -148,13 +163,13 @@ export function ProjectWorkspace({ active, status, reachedStatus, selector, chil
               const isActive = stage.id === active;
               const reason = disabledDescriptions[stage.id];
               const tone = isActive ? 'border-b-brand-strong' : stage.warning ? 'border-b-warning' : done ? 'border-b-success' : working ? 'border-b-brand' : 'border-b-border-default';
-              const className = `group min-w-0 border-r border-r-border-default border-b-[3px] p-2.5 last:border-r-0 ${tone} ${isActive ? 'bg-neutral-primary-soft' : ''} ${enabled[stage.id] ? 'cursor-pointer hover:bg-neutral-secondary-soft' : ''}`;
+              const className = `group min-w-[130px] sm:min-w-0 shrink-0 sm:shrink border-r border-r-border-default border-b-[3px] p-2.5 last:border-r-0 ${tone} ${isActive ? 'bg-neutral-primary-soft' : ''} ${enabled[stage.id] ? 'cursor-pointer hover:bg-neutral-secondary-soft' : ''}`;
               const content = <>
                 <div className={`flex items-center gap-2 text-xs font-semibold text-body ${enabled[stage.id] ? 'group-hover:text-fg-brand-strong' : ''}`}>
                   {stage.label}
                 </div>
                 <Tag variant="status" className="mt-1 whitespace-nowrap" aria-label={state} title={state} tone={stage.warning ? 'warning' : done ? 'success' : working ? 'brand' : 'neutral'} icon={stage.warning ? AlertCircle : done ? Check : working && generating[stage.id] ? Loader2 : Clock}>{shortState}</Tag>
-                {stage.value != null && <p className="mt-2 font-display text-[22px] font-semibold text-heading">{stage.value}</p>}
+                {stage.value != null && <p className="mt-2 font-display text-xl sm:text-[22px] font-semibold text-heading">{stage.value}</p>}
                 {stage.hint && <p className="mt-1 break-words text-xs text-body-subtle">{stage.hint}</p>}
               </>;
               return enabled[stage.id] ? <Link key={stage.label}

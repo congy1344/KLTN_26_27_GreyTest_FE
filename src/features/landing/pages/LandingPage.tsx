@@ -48,18 +48,18 @@ export function LandingPage() {
   return (
     <div className="min-h-[100dvh] bg-neutral-primary text-body">
       <header className="landing-nav">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-8">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-8">
           <Link to="/" aria-label="GreyTest" className="rounded-control"><BrandMark size={28} withWordmark /></Link>
           <nav aria-label={t('Mục trên trang', 'On this page')} className="hidden items-center gap-5 text-sm md:flex">
             <a href="#how-it-works" className="landing-link">{t('Cách hoạt động', 'How it works')}</a>
             <a href="#grey-box" className="landing-link">Grey-box</a>
             <a href="#traceability" className="landing-link">{t('Truy vết', 'Traceability')}</a>
           </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <LanguageToggle />
             <ThemeToggle />
             <Link to="/login" className="btn btn-ghost hidden sm:inline-flex">{t('Đăng nhập', 'Sign in')}</Link>
-            <Link to="/register" className="btn btn-brand">{t('Dùng thử', 'Get started')}</Link>
+            <Link to="/register" className="btn btn-brand text-xs sm:text-sm px-3 sm:px-4">{t('Dùng thử', 'Get started')}</Link>
           </div>
         </div>
       </header>
@@ -78,11 +78,11 @@ export function LandingPage() {
               <p className="landing-lead mt-5 max-w-xl text-lg leading-relaxed">
                 {t('GreyTest đọc service Spring Boot và sinh test truy vết được tới từng nhánh code.', 'GreyTest reads your Spring Boot services and generates tests you can trace back to every branch.')}
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link to="/register" className="btn btn-brand landing-cta">
+              <div className="mt-8 flex flex-col sm:flex-row gap-3">
+                <Link to="/register" className="btn btn-brand landing-cta justify-center">
                   <Upload size={18} aria-hidden="true" />{t('Tải dự án đầu tiên', 'Upload your first project')}
                 </Link>
-                <Link to="/login" className="btn btn-band landing-cta">{t('Đăng nhập', 'Sign in')}</Link>
+                <Link to="/login" className="btn btn-band landing-cta justify-center">{t('Đăng nhập', 'Sign in')}</Link>
               </div>
             </div>
             <div className="animate-fade-in-up delay-2">
@@ -147,21 +147,21 @@ export function LandingPage() {
         </section>
 
         <section className="landing-hero">
-          <div className="relative mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-4 py-16 sm:px-8">
-            <div>
+          <div className="relative mx-auto flex max-w-6xl flex-col sm:flex-row items-start sm:items-center justify-between gap-6 px-4 py-16 sm:px-8">
+            <div className="max-w-xl">
               <h2 className="landing-h2 landing-on-band">{t('Thử với dự án Spring Boot của bạn', 'Try it on your Spring Boot project')}</h2>
               <p className="mt-2 text-base landing-on-band">{t('Đăng ký bằng email, Google hoặc GitHub. Dùng miễn phí với gói FREE, nâng cấp PLUS, PRO qua VNPay khi cần thêm lượt.', 'Sign up with email, Google or GitHub. Start free, then upgrade to PLUS or PRO via VNPay when you need more requests.')}</p>
             </div>
-            <Link to="/register" className="btn btn-brand landing-cta">
+            <Link to="/register" className="btn btn-brand landing-cta justify-center w-full sm:w-auto shrink-0">
               <GitBranch size={18} aria-hidden="true" />{t('Bắt đầu với ZIP hoặc GitHub', 'Start with ZIP or GitHub')}
             </Link>
           </div>
         </section>
       </main>
 
-      <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-body-subtle sm:px-8">
+      <footer className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-4 px-4 py-8 text-center sm:text-left text-sm text-body-subtle sm:px-8">
         <BrandMark size={20} withWordmark />
-        <span>{t('Đồ án tốt nghiệp ngành Kỹ thuật phần mềm · Khoa Công nghệ Thông tin, Trường Đại học Công nghiệp TP. Hồ Chí Minh · Huỳnh Công Ý, Nguyễn Văn Khải Tiến', 'Software Engineering graduation project · Faculty of Information Technology, Industrial University of Ho Chi Minh City · Huynh Cong Y, Nguyen Van Khai Tien')}</span>
+        <span className="text-xs sm:text-sm">{t('Đồ án tốt nghiệp ngành Kỹ thuật phần mềm · Khoa Công nghệ Thông tin, Trường Đại học Công nghiệp TP. Hồ Chí Minh · Huỳnh Công Ý, Nguyễn Văn Khải Tiến', 'Software Engineering graduation project · Faculty of Information Technology, Industrial University of Ho Chi Minh City · Huynh Cong Y, Nguyen Van Khai Tien')}</span>
       </footer>
     </div>
   );

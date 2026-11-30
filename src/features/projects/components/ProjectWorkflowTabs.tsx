@@ -60,7 +60,7 @@ export function ProjectWorkflowTabs({ projectId, active, status, reachedStatus, 
     report: canOpenReport(openable),
   };
   return (
-    <nav className="mb-6 grid gap-2 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7" aria-label="Project workflow">
+    <nav className="mb-6 flex overflow-x-auto pb-2 snap-x sm:grid sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-2 no-scrollbar" aria-label="Project workflow">
       {tabs.map((tab, index) => {
         const Icon = tab.icon;
         const isActive = active === tab.id;
@@ -77,12 +77,12 @@ export function ProjectWorkflowTabs({ projectId, active, status, reachedStatus, 
             : isCompleted
               ? 'completed'
               : 'available';
-        const className = `min-h-[96px] rounded-base border px-2.5 py-3 sm:p-3  transition-colors duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+        const className = `min-h-[96px] shrink-0 w-[170px] snap-start sm:w-auto rounded-base border px-2.5 py-3 sm:p-3 transition-colors duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${
           isDisabled
             ? 'cursor-not-allowed border-border-default bg-neutral-secondary-soft text-body-subtle '
             : `     ${
               isCurrent
-                ? 'border-border-brand bg-brand-softer text-fg-brand-strong  ring-2 ring-brand/20'
+                ? 'border-border-brand bg-brand-softer text-fg-brand-strong ring-2 ring-brand/20'
                 : isCompleted
                   ? 'border-border-success-subtle bg-success-soft text-fg-success-strong'
                   : 'border-border-default bg-neutral-primary-soft text-body hover:border-border-default-strong'

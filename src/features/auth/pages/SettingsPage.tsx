@@ -144,7 +144,7 @@ export function SettingsPage() {
           <div className="flex items-center gap-3">
             <IconButton icon={ArrowLeft} label={t('Quay lại danh sách dự án', 'Back to projects')} title={t('Quay lại danh sách dự án', 'Back to projects')} onClick={() => navigate("/projects")} />
             <div>
-              <h1 className="font-semibold text-heading text-[28px] font-display">
+              <h1 className="font-semibold text-heading text-xl sm:text-2xl md:text-[28px] font-display">
                 {t('Cài đặt & Gói dịch vụ', 'Settings & Subscriptions')}
               </h1>
               <p className="text-xs text-body-subtle">
@@ -181,7 +181,7 @@ export function SettingsPage() {
         </div>
 
         {/* Thanh chuyển đổi Tab chuyên biệt trong Cài đặt */}
-        <div className="flex border-b border-border-default gap-2 sm:gap-6 overflow-x-auto">
+        <div className="flex border-b border-border-default gap-2 sm:gap-6 overflow-x-auto no-scrollbar">
           <button
             type="button"
             data-testid="tab-general"

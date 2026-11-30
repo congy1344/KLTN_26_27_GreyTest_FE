@@ -85,24 +85,24 @@ export function ProjectPageHeader({
       </div>}
 
       <header className="mb-6 animate-fade-in-up delay-1">
-        <div className={compact ? '' : 'rounded-base border border-border-default bg-neutral-primary-soft p-5 md:p-6'}>
-          <div className={compact ? 'flex flex-wrap items-start justify-between gap-4' : 'flex flex-col gap-5 md:flex-row md:items-start md:justify-between'}>
-            <div className={compact ? 'min-w-0 flex-[1_1_320px]' : 'flex min-w-0 items-start gap-4'}>
-              {!compact && <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-control border border-border-default bg-neutral-secondary-soft text-body-subtle">
+        <div className={compact ? '' : 'rounded-base border border-border-default bg-neutral-primary-soft p-4 sm:p-5 md:p-6'}>
+          <div className={compact ? 'flex flex-wrap items-start justify-between gap-3 sm:gap-4' : 'flex flex-col gap-4 sm:gap-5 md:flex-row md:items-start md:justify-between'}>
+            <div className={compact ? 'min-w-0 flex-[1_1_280px]' : 'flex min-w-0 items-start gap-3 sm:gap-4'}>
+              {!compact && <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-control border border-border-default bg-neutral-secondary-soft text-body-subtle">
                 {project.sourceType === 'GITHUB' ? (
-                  <GitBranch size={20} strokeWidth={1.6} />
+                  <GitBranch size={18} strokeWidth={1.6} />
                 ) : (
-                  <Archive size={20} strokeWidth={1.6} />
+                  <Archive size={18} strokeWidth={1.6} />
                 )}
               </div>}
               <div className="min-w-0">
-                <h1 className={compact ? 'font-display text-[28px] font-semibold text-heading' : 'truncate font-semibold text-heading text-[28px] font-display'}>
+                <h1 className={compact ? 'font-display text-xl sm:text-2xl md:text-[28px] font-semibold text-heading break-words' : 'font-semibold text-heading text-xl sm:text-2xl md:text-[28px] font-display break-words'}>
                   {compact ? titlePrefix : titlePrefix ? `${titlePrefix}: ${project.name}` : project.name}
                 </h1>
-                <p className="mt-2 max-w-3xl text-sm leading-relaxed text-body-subtle text-pretty">{subtitle}</p>
+                <p className="mt-1.5 sm:mt-2 max-w-3xl text-xs sm:text-sm leading-relaxed text-body-subtle text-pretty">{subtitle}</p>
               </div>
             </div>
-            <div className={compact ? 'flex flex-[1_1_220px] flex-wrap items-center justify-end gap-2' : 'flex shrink-0 flex-wrap items-center gap-3'}>
+            <div className={compact ? 'flex flex-wrap items-center justify-start sm:justify-end gap-2' : 'flex shrink-0 flex-wrap items-center gap-2 sm:gap-3'}>
               <StatusBadge status={status} reachedStatus={reachedStatus} failedStep={failedStep} />
 
               {showSourceUpdate && (

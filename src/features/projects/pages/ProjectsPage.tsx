@@ -56,26 +56,26 @@ export function ProjectsPage() {
             <circle cx="130" cy="150" r="22" style={{ fill: 'var(--band-dot)' }} />
             <circle cx="300" cy="150" r="22" style={{ fill: 'var(--on-band)' }} />
           </svg>
-          <div className="relative mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-8 px-4 py-12 sm:px-8 sm:pb-14">
+          <div className="relative mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-6 px-4 py-8 sm:px-8 sm:py-12 sm:pb-14">
             <div className="max-w-[600px]">
-              <h1 className="font-display text-[40px] font-bold leading-tight sm:text-[44px]">{t('Dự án của bạn', 'Your projects')}</h1>
-              <p className="mt-3 max-w-[520px] text-base text-band-muted text-pretty">
+              <h1 className="font-display text-2xl sm:text-3xl md:text-[40px] font-bold leading-tight">{t('Dự án của bạn', 'Your projects')}</h1>
+              <p className="mt-2 sm:mt-3 max-w-[520px] text-sm sm:text-base text-band-muted text-pretty">
                 {t(
                   'Tải một dự án Java Spring Boot lên để GreyTest đọc mã nguồn, rút\u00A0Business\u00A0Rule và sinh test theo từng nhánh.',
                   'Upload a Java Spring Boot project for GreyTest to read its source, extract Business Rules, and generate tests for each branch.'
                 )}
               </p>
             </div>
-            <div className="flex flex-wrap gap-3">
-              <Link to="/projects/new?source=zip" className="btn btn-brand min-h-[46px] px-5"><Upload size={16} aria-hidden="true" />{t('Tải file ZIP', 'Upload ZIP')}</Link>
-              <Link to="/projects/new?source=github" className="btn btn-band min-h-[46px] px-5"><GitBranch size={16} aria-hidden="true" />{t('Clone từ GitHub', 'Clone from GitHub')}</Link>
+            <div className="flex flex-wrap gap-2.5 sm:gap-3 w-full sm:w-auto">
+              <Link to="/projects/new?source=zip" className="btn btn-brand min-h-[42px] sm:min-h-[46px] flex-1 sm:flex-none justify-center px-4 sm:px-5"><Upload size={16} aria-hidden="true" />{t('Tải file ZIP', 'Upload ZIP')}</Link>
+              <Link to="/projects/new?source=github" className="btn btn-band min-h-[42px] sm:min-h-[46px] flex-1 sm:flex-none justify-center px-4 sm:px-5"><GitBranch size={16} aria-hidden="true" />{t('Clone từ GitHub', 'Clone from GitHub')}</Link>
             </div>
           </div>
         </div>
         <div className="mx-auto max-w-7xl px-4 py-7 sm:px-8 sm:pb-14">
 
         {hasProjects && (
-          <div className="mb-6 flex flex-wrap items-center gap-3 rounded-base border border-border-default bg-neutral-primary-soft p-3">
+          <div className="mb-6 flex flex-wrap items-center gap-2.5 sm:gap-3 rounded-base border border-border-default bg-neutral-primary-soft p-3">
             <div className="relative min-w-[200px] flex-[1_1_260px]">
               <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-3 text-body-subtle" />
               <input type="text" data-testid="project-search-input" value={searchQuery}
@@ -93,7 +93,7 @@ export function ProjectsPage() {
               className="btn btn-ghost h-10 shrink-0 px-3 text-sm">
               {t('Đặt lại bộ lọc', 'Reset filters')}
             </button>}
-            <p role="status" className="ml-auto whitespace-nowrap text-sm text-body-subtle">{t(`${resultCount} dự án`, `${resultCount} projects`)}</p>
+            <p role="status" className="ml-auto w-full sm:w-auto text-right sm:text-left whitespace-nowrap text-sm text-body-subtle">{t(`${resultCount} dự án`, `${resultCount} projects`)}</p>
           </div>
         )}
 

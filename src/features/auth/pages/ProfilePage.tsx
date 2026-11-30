@@ -316,7 +316,7 @@ export function ProfilePage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-center w-full sm:w-auto">
               <button
                 type="button"
                 data-testid="toggle-change-password-btn"
@@ -325,7 +325,7 @@ export function ProfilePage() {
                   setChangePwdSuccess(null);
                   changePasswordMutation.reset();
                 }}
-                className="btn btn-secondary px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5"
+                className="btn btn-secondary px-3.5 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 flex-1 sm:flex-none"
               >
                 <KeyRound size={13} />
                 {showChangePassword ? t('Đóng đổi mật khẩu', 'Close password form') : t('Đổi mật khẩu', 'Change password')}
@@ -334,7 +334,7 @@ export function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => openUpgradeModal('PRO')}
-                  className="btn text-xs px-4 py-2 font-semibold text-heading bg-neutral-secondary-medium flex items-center gap-1.5"
+                  className="btn text-xs px-4 py-2 font-semibold text-heading bg-neutral-secondary-medium flex items-center justify-center gap-1.5 flex-1 sm:flex-none"
                 >
                   <Zap size={13} />
                   {t('Nâng cấp gói', 'Upgrade Tier')}

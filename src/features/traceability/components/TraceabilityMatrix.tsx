@@ -88,7 +88,11 @@ export function TraceabilityMatrix({ projectId, servicePath }: { projectId: numb
           />
         ) : (
           <div className="max-h-[620px] overflow-auto">
-          <table className="w-full min-w-[980px] table-fixed text-sm">
+            <p className="text-[11px] text-body-subtle sm:hidden px-4 pt-3 flex items-center gap-1.5">
+              <TableProperties size={12} className="shrink-0" />
+              <span>{t('Vuốt ngang để xem đủ ma trận', 'Swipe horizontally to view full matrix')}</span>
+            </p>
+            <table className="w-full min-w-[980px] table-fixed text-sm">
               <caption className="sr-only">
                 {t('Ma trận truy vết từ Business Rule đến Unit Test', 'Traceability matrix from Business Rule to Unit Test')}
               </caption>

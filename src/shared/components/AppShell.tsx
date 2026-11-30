@@ -27,14 +27,14 @@ export function AppShell({
   return (
     <div className="min-h-[100dvh] text-body">
       <nav className="sticky top-0 z-40 border-b border-border-default-subtle bg-neutral-primary-soft">
-        <div className="mx-auto flex min-h-16 w-full max-w-[96%] flex-wrap items-center gap-x-5 gap-y-2 py-2 lg:flex-nowrap sm:py-0 px-4 sm:px-6">
-          <div className="flex items-center gap-5 sm:gap-6">
+        <div className="mx-auto flex min-h-14 sm:min-h-16 w-full max-w-[96%] flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2 sm:py-0 px-4 sm:px-6">
+          <div className="flex items-center gap-3 sm:gap-6">
             <Link to="/projects" className="flex items-center rounded-control">
               <BrandMark size={28} withWordmark />
             </Link>
           </div>
 
-          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 sm:gap-2.5 lg:flex-nowrap">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2.5">
             <QuotaMeter />
             <NotificationDropdown />
             <UserDropdownMenu logoutTo={logoutTo} />
@@ -42,7 +42,7 @@ export function AppShell({
         </div>
       </nav>
 
-      <main className={`relative ${maxWidth === 'bleed' ? 'w-full' : `mx-auto ${widthClass} px-4 py-8 sm:px-6 sm:py-10`} min-h-[calc(100dvh-12rem)]`}>
+      <main className={`relative ${maxWidth === 'bleed' ? 'w-full' : `mx-auto ${widthClass} px-3 py-6 sm:px-6 sm:py-10`} min-h-[calc(100dvh-12rem)]`}>
         {children}
       </main>
 

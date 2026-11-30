@@ -87,11 +87,11 @@ export function QuotaMeter() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const days = Math.round((Date.UTC(reset.getFullYear(), reset.getMonth(), reset.getDate()) - Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86_400_000);
   const format = (date: Date) => Number.isNaN(date.getTime()) ? t('Chưa có dữ liệu', 'Unavailable') : date.toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  const bar = (mini: boolean) => <span aria-hidden="true" className={`block overflow-hidden rounded-full bg-neutral-tertiary ${mini ? 'h-[6px] w-[72px]' : 'h-2 w-full'}`}><span className={`block h-full rounded-full ${tone}`} style={{ width: `${ratio * 100}%` }} /></span>;
+  const bar = (mini: boolean) => <span aria-hidden="true" className={`overflow-hidden rounded-full bg-neutral-tertiary ${mini ? 'hidden sm:block h-[6px] w-[72px]' : 'block h-2 w-full'}`}><span className={`block h-full rounded-full ${tone}`} style={{ width: `${ratio * 100}%` }} /></span>;
 
   return <div ref={root} className="relative" onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
     <button type="button" ref={trigger} onClick={() => { clearHoverTimeout(); open ? close() : setOpen(true); }} aria-label={label} aria-expanded={open} aria-controls={open ? panelId : undefined}
-      className="flex h-[38px] items-center gap-2.5 rounded-control border border-border-default bg-neutral-primary-soft px-3 text-sm text-body hover:border-border-default-strong">
+      className="flex h-[38px] items-center gap-1.5 sm:gap-2.5 rounded-control border border-border-default bg-neutral-primary-soft px-2.5 sm:px-3 text-sm text-body hover:border-border-default-strong">
       <Zap size={14} aria-hidden="true" />
       {!unlimited && bar(true)}
       <span className="font-mono text-xs font-medium text-heading">{unlimited ? t('Không giới hạn', 'Unlimited') : `${remaining}/${quota.limit}`}</span>

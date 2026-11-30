@@ -758,6 +758,8 @@ dialog[open] { animation: gt-pop 200ms var(--ease-out-soft) both; }
 .collapsible { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 240ms var(--ease-out-soft), opacity 200ms var(--ease-out-soft); }
 .collapsible[data-collapsed='true'] { grid-template-rows: 0fr; opacity: 0; }
 .collapsible > * { min-height: 0; overflow: hidden; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
 /* ===== Trang giới thiệu ===== */
 /* Chỉ trang giới thiệu cuộn mượt khi bấm neo; tắt khi người dùng giảm chuyển động (rule ở precision-lab.css). */

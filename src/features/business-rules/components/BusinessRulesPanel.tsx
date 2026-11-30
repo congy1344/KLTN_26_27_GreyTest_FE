@@ -5,6 +5,7 @@ import { ErrorState } from '../../../shared/components/ErrorState';
 import { FormEvent, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Clock,
+  ArrowLeft,
   ArrowRight,
   Bot,
   Check,
@@ -714,6 +715,17 @@ export function BusinessRulesPanel({ projectId, servicePath, methodDiffMap, affe
                 currentIds={rules.map((rule) => rule.id)} servicePath={servicePath ?? undefined} />
             </section>
             {selectedRule && <aside aria-label="Chi tiết Business Rule" className="min-w-0 rounded-base border border-border-default bg-neutral-primary-soft lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+              <div className="lg:hidden border-b border-border-default p-3 flex items-center justify-between bg-neutral-secondary-soft">
+                <span className="font-mono text-xs font-semibold text-heading">{selectedRule.ruleCode}</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedRuleId(null)}
+                  className="btn btn-ghost h-8 px-2.5 text-xs font-semibold flex items-center gap-1"
+                >
+                  <ArrowLeft size={13} />
+                  <span>{t('Quay lại danh sách', 'Back to list')}</span>
+                </button>
+              </div>
               {renderRule(selectedRule, true)}
             </aside>}
           </div>

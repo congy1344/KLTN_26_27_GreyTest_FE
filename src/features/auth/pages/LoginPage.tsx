@@ -507,12 +507,12 @@ export function LoginPage() {
   const isForgotOtpStep = mode === 'forgot' && Boolean(forgotPasswordMutation.data);
 
   return (
-    <div className="relative flex min-h-[100dvh] items-center justify-center bg-neutral-primary px-4 py-10 text-body">
-      <section className="relative w-full max-w-md rounded-base border border-border-default bg-neutral-primary-soft p-6 animate-fade-in-up">
+    <div className="relative flex min-h-[100dvh] items-center justify-center bg-neutral-primary px-3 py-6 sm:px-4 sm:py-10 text-body">
+      <section className="relative w-full max-w-md rounded-base border border-border-default bg-neutral-primary-soft p-4 sm:p-6 animate-fade-in-up">
         <div className="mb-6 flex items-start gap-3">
           <BrandMark size={40} decorative />
           <div>
-            <h1 className="font-semibold text-heading text-[28px] font-display">GreyTest</h1>
+            <h1 className="font-semibold text-heading text-2xl sm:text-[28px] font-display">GreyTest</h1>
             <p className="text-xs text-body-subtle">
               {mode === 'forgot'
                 ? t(
