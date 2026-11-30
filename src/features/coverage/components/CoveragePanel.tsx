@@ -82,7 +82,9 @@ export function CoveragePanel({ projectId, projectStatus = 'COVERAGE_ANALYZED', 
   return (
     <section className="space-y-5 animate-fade-in">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm text-body-subtle">{t('Đo bằng JaCoCo và đối chiếu với Business Rule. Chỉ số Service phản ánh phạm vi GreyTest sinh Unit Test.', 'Measured by JaCoCo and traced to Business Rules. Service metrics reflect the scope of generated Unit Tests.')}</p>
+        <p className="flex-1 min-w-[280px] text-sm text-body-subtle">
+          {t('Đo bằng JaCoCo và đối chiếu với Business Rule. Chỉ số Service phản ánh phạm vi GreyTest sinh Unit\u00A0Test.', 'Measured by JaCoCo and traced to Business Rules. Service metrics reflect the scope of generated Unit\u00A0Tests.')}
+        </p>
         <button type="button" className="btn btn-secondary" disabled={!report || !canRefine}
           onClick={() => navigate(projectWorkflowPath(projectId, 'traceability', servicePath), { state: { workflowNotice: t('Coverage đã được phân tích. Chuyển sang bước Traceability.', 'Coverage has been analyzed. Continue with Traceability.') } })}>
           {t('Tiếp tục đến Traceability', 'Continue to Traceability')}<ArrowRight size={14} strokeWidth={1.8} />

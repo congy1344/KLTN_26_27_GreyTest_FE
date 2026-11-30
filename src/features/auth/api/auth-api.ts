@@ -15,9 +15,11 @@ import type {
   LoginResponse,
   PasswordActionResponse,
   RegisterRequest,
+  RegisterResponse,
   ResetPasswordRequest,
   UpdateProfileRequest,
   UserQuota,
+  VerifyRegistrationRequest,
 } from '../types';
 
 export async function login(request: LoginRequest): Promise<LoginResponse> {
@@ -92,8 +94,13 @@ export async function adminLogin(request: LoginRequest): Promise<LoginResponse> 
   return data;
 }
 
-export async function register(request: RegisterRequest): Promise<LoginResponse> {
-  const { data } = await apiClient.post<LoginResponse>('/auth/register', request);
+export async function register(request: RegisterRequest): Promise<RegisterResponse> {
+  const { data } = await apiClient.post<RegisterResponse>('/auth/register', request);
+  return data;
+}
+
+export async function verifyRegistration(request: VerifyRegistrationRequest): Promise<LoginResponse> {
+  const { data } = await apiClient.post<LoginResponse>('/auth/register/verify', request);
   return data;
 }
 

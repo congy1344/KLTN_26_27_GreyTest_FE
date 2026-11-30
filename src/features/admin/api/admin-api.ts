@@ -6,6 +6,7 @@ import type {
   UpdateAiKeysRequest, UpdateAiModelRequest, UpdateFeedbackStatusRequest, UpdateStageLimitsRequest, UpdateSystemSettingsRequest, UpdateUserRequest, UsageQuota, UserFeedback, UserFilters, UserRole, UserTier,
   ServerTelemetry, WafStatus,
   TrafficOverview, TrafficTimeseries, EndpointAnalytics, TrafficAlert, ServerRequestLog, RateLimitConfigUpdate, MonitoringWindow,
+  BreakGlassGrant, BreakGlassRequestPayload,
 } from '../types';
 
 export async function fetchAdminUsers(filters: UserFilters): Promise<PageResult<AdminUser>> {
@@ -214,4 +215,24 @@ export async function fetchMonitoringRateLimit(): Promise<WafStatus> {
 
 export async function updateMonitoringRateLimit(config: RateLimitConfigUpdate): Promise<WafStatus> {
   return (await apiClient.put('/admin/monitoring/rate-limit', config)).data;
+}
+
+export async function fetchPendingBreakGlass(): Promise<BreakGlassGrant[]> {
+  return (await apiClient.get('/admin/break-glass/pending')).data;
+}
+
+export async function fetchActiveBreakGlass(): Promise<BreakGlassGrant[]> {
+  return (await apiClient.get('/admin/break-glass/active')).data;
+}
+
+export async function requestBreakGlass(data: BreakGlassRequestPayload): Promise<BreakGlassGrant> {
+  return (await apiClient.post('/admin/break-glass/request', data)).data;
+}
+
+export async function approveBreakGlass(grantId: number): Promise<BreakGlassGrant> {
+  return (await apiClient.post(`/admin/break-glass/${grantId}/approve`)).data;
+}
+
+export async function revokeBreakGlass(grantId: number): Promise<void> {
+  await apiClient.post(`/admin/break-glass/${grantId}/revoke`);
 }

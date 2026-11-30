@@ -605,7 +605,7 @@ export function UnitTestsPanel({
         open={showRegenerateConfirm}
         title={t('Sinh lại toàn bộ Unit Test?', 'Regenerate all Unit Tests?')}
         description={t(
-          'Hệ thống sẽ xóa toàn bộ Unit Test hiện tại và gọi AI sinh lại từ đầu cho các Test Case đã approve. Thao tác này có thể tốn thêm quota.',
+          'Hệ thống sẽ xóa toàn bộ Unit Test hiện tại và gọi AI sinh lại từ đầu cho các Test Case đã duyệt. Thao tác này có thể tốn thêm quota.',
           'All current Unit Tests will be deleted and AI will regenerate them from scratch for approved Test Cases. This may use additional quota.'
         )}
         confirmLabel={t('Xác nhận sinh lại', 'Confirm regeneration')}

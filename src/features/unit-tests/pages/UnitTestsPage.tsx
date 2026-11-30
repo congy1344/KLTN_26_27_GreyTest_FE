@@ -53,7 +53,7 @@ export function UnitTestsPage() {
         project={project}
         servicePath={serviceScope.servicePath}
         titlePrefix="Unit Test"
-        subtitle={t('Chuẩn bị Unit Test từ các Test Case đã approve.', 'Prepare Unit Tests from approved Test Cases.')}
+        subtitle={t('Chuẩn bị Unit Test từ các Test Case đã duyệt.', 'Prepare Unit Tests from approved Test Cases.')}
         backTo={projectWorkflowPath(projectId, 'test-cases', serviceScope.servicePath)}
         backLabel="Test Case"
         active="unit-tests"

@@ -24,7 +24,7 @@ import { AdminJobsPage } from './features/admin/pages/AdminJobsPage';
 import { AdminAiProvidersPage } from './features/admin/pages/AdminAiProvidersPage';
 import { AdminQuotasPage } from './features/admin/pages/AdminQuotasPage';
 import { AdminFeedbackPage } from './features/admin/pages/AdminFeedbackPage';
-import { AdminSettingsPage } from './features/admin/pages/AdminSettingsPage';
+import { AdminBreakGlassPage } from './features/admin/pages/AdminBreakGlassPage';
 import { AdminHealthPage } from './features/admin/pages/AdminHealthPage';
 import { UpgradeToProModal } from './shared/components/UpgradeToProModal';
 import { AccountDisabledModal } from './shared/components/AccountDisabledModal';
@@ -102,11 +102,12 @@ export default function App() {
         <Route path="/admin/quotas" element={<RequireAdmin><AdminQuotasPage /></RequireAdmin>} />
         <Route path="/admin/users" element={<RequireAdmin><AdminUsersPage /></RequireAdmin>} />
         <Route path="/admin/users/:id" element={<RequireAdmin><AdminUserDetailPage /></RequireAdmin>} />
+        <Route path="/admin/break-glass" element={<RequireAdmin><AdminBreakGlassPage /></RequireAdmin>} />
         <Route path="/admin/feedback" element={<RequireAdmin><AdminFeedbackPage /></RequireAdmin>} />
         <Route path="/admin/activity" element={<RequireAdmin><AdminActivityPage /></RequireAdmin>} />
         <Route path="/admin/health" element={<RequireAdmin><AdminHealthPage /></RequireAdmin>} />
         <Route path="/admin/monitoring" element={<RequireAdmin><Navigate to="/admin/health" replace /></RequireAdmin>} />
-        <Route path="/admin/settings" element={<RequireAdmin><AdminSettingsPage /></RequireAdmin>} />
+        <Route path="/admin/settings" element={<RequireAdmin><Navigate to="/admin/health" replace /></RequireAdmin>} />
         <Route path="*" element={<Navigate to="/projects" replace />} />
       </Routes>
     </BrowserRouter>

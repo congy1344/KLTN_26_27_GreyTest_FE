@@ -307,19 +307,17 @@ export function AdminUserDetailPage() {
                     setLockReason('');
                     setStatusConfirmOpen(true);
                   }}
-                  className={`btn whitespace-nowrap inline-flex items-center gap-1.5 rounded-control px-3 py-1 text-xs font-semibold shadow-2xs transition-opacity ${
-                    isSelf ? 'opacity-40 cursor-not-allowed' : 'hover:opacity-85'
-                  } ${
-                    user.enabled
+                  className={`btn whitespace-nowrap inline-flex items-center gap-1.5 rounded-control px-3 py-1 text-xs font-semibold shadow-2xs transition-opacity ${isSelf ? 'opacity-40 cursor-not-allowed' : 'hover:opacity-85'
+                    } ${user.enabled
                       ? 'btn-ghost-danger border border-border-danger-subtle'
                       : 'btn-secondary text-fg-success-strong border border-border-success-subtle'
-                  }`}
+                    }`}
                   title={
                     isSelf
                       ? t('Không thể tự khóa tài khoản của chính mình', 'Cannot lock your own account')
                       : user.enabled
-                      ? t('Nhấn để khóa tài khoản', 'Click to lock account')
-                      : t('Nhấn để mở khóa', 'Click to unlock')
+                        ? t('Nhấn để khóa tài khoản', 'Click to lock account')
+                        : t('Nhấn để mở khóa', 'Click to unlock')
                   }
                 >
                   {user.enabled ? <Lock size={12} /> : <Unlock size={12} />}
@@ -420,9 +418,8 @@ export function AdminUserDetailPage() {
                       className="mt-3 h-2.5 rounded-control bg-neutral-secondary-medium overflow-hidden"
                     >
                       <div
-                        className={`h-full rounded-control ${
-                          user.quota.exceeded ? 'bg-danger' : 'bg-brand'
-                        }`}
+                        className={`h-full rounded-control ${user.quota.exceeded ? 'bg-danger' : 'bg-brand'
+                          }`}
                         style={{
                           width: `${Math.min(
                             user.quota.limit ? (user.quota.used / user.quota.limit) * 100 : 100,
@@ -448,14 +445,23 @@ export function AdminUserDetailPage() {
                 </div>
                 <div className="mt-4 space-y-2.5">
                   {paginatedProjects.map((project) => (
-                    <div key={project.id} className="rounded-base border border-border-default p-3 flex justify-between items-center bg-neutral-primary-soft">
+                    <div key={project.id} className="rounded-base border border-border-default p-3 flex flex-wrap justify-between items-center gap-2 bg-neutral-primary-soft">
                       <div>
                         <p className="font-semibold text-heading text-xs">{project.name}</p>
                         <p className="mt-0.5 text-xs text-body-subtle">Project #{project.id}</p>
                       </div>
-                      <Tag variant="status" tone="neutral" icon={CircleDot}>
-                        {project.status}
-                      </Tag>
+                      <div className="flex items-center gap-2">
+                        <Link
+                          to={`/admin/break-glass?projectId=${project.id}`}
+                          className="btn btn-secondary px-2 py-1 text-[11px] font-semibold"
+                          title="Xin cấp quyền truy cập khẩn cấp (Break-Glass) vào dự án này"
+                        >
+                          Quyền Break-Glass
+                        </Link>
+                        <Tag variant="status" tone="neutral" icon={CircleDot}>
+                          {project.status}
+                        </Tag>
+                      </div>
                     </div>
                   ))}
                   {!projectsList.length && (
@@ -778,11 +784,10 @@ export function AdminUserDetailPage() {
                   </button>
                   <button
                     type="submit"
-                    className={`btn px-4 py-1.5 text-xs ${
-                      user.enabled
+                    className={`btn px-4 py-1.5 text-xs ${user.enabled
                         ? 'btn-ghost-danger border border-border-danger-subtle'
                         : 'btn-brand'
-                    }`}
+                      }`}
                     disabled={mutations.status.isPending || (user.enabled && !lockReason.trim())}
                   >
                     {mutations.status.isPending ? 'Đang lưu...' : user.enabled ? 'Khóa tài khoản' : 'Mở khóa'}

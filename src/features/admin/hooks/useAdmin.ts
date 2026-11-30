@@ -6,9 +6,10 @@ import {
   fetchAiRuntimeConfig, fetchFeedbacks, fetchFeedbackStats, fetchJobHistory, fetchOverview, fetchServiceHealth, fetchSystemSettings, fetchTierPackages, fetchTopUsers, fetchTrend,
   resetUserQuota, retryJob, updateAdminUser, updateAiKeys, updateAiModel, updateFeedbackStatus, updateStageLimits, updateSystemSettings, updateTierPackage,
   updateUserQuota, updateUserRole, updateUserStatus, updateUserTier,
+  fetchPendingBreakGlass, fetchActiveBreakGlass, requestBreakGlass, approveBreakGlass, revokeBreakGlass,
 } from '../api/admin-api';
 import type {
-  ActivityFilters, CreateUserRequest, GenerationProgressStage, SaveFeedbackRequest, SaveTierPackageRequest,
+  ActivityFilters, BreakGlassRequestPayload, CreateUserRequest, GenerationProgressStage, SaveFeedbackRequest, SaveTierPackageRequest,
   UpdateAiKeysRequest, UpdateAiModelRequest, UpdateFeedbackStatusRequest, UpdateStageLimitsRequest, UpdateSystemSettingsRequest,
   UpdateUserRequest, UserFilters, UserRole, UserTier,
 } from '../types';
@@ -231,4 +232,42 @@ export function useSystemSettingsMutation() {
     mutationFn: (data: UpdateSystemSettingsRequest) => updateSystemSettings(data),
     onSuccess: () => client.invalidateQueries({ queryKey: [...ADMIN_KEY, 'settings'] }),
   });
+}
+
+export function usePendingBreakGlass() {
+  return useQuery({
+    queryKey: [...ADMIN_KEY, 'break-glass', 'pending'],
+    queryFn: fetchPendingBreakGlass,
+    refetchInterval: 5_000,
+  });
+}
+
+export function useActiveBreakGlass() {
+  return useQuery({
+    queryKey: [...ADMIN_KEY, 'break-glass', 'active'],
+    queryFn: fetchActiveBreakGlass,
+    refetchInterval: 5_000,
+  });
+}
+
+export function useBreakGlassMutations() {
+  const client = useQueryClient();
+  const refresh = () => {
+    client.invalidateQueries({ queryKey: [...ADMIN_KEY, 'break-glass'] });
+    client.invalidateQueries({ queryKey: [...ADMIN_KEY, 'activity'] });
+  };
+  return {
+    request: useMutation({
+      mutationFn: (data: BreakGlassRequestPayload) => requestBreakGlass(data),
+      onSuccess: refresh,
+    }),
+    approve: useMutation({
+      mutationFn: (grantId: number) => approveBreakGlass(grantId),
+      onSuccess: refresh,
+    }),
+    revoke: useMutation({
+      mutationFn: (grantId: number) => revokeBreakGlass(grantId),
+      onSuccess: refresh,
+    }),
+  };
 }

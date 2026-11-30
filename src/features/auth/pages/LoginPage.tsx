@@ -23,6 +23,7 @@ import {
   useLogin,
   useRegister,
   useResetPassword,
+  useVerifyRegistration,
 } from '../hooks/useAuth';
 import { useLanguage } from '../../../shared/i18n/language';
 import { BrandMark } from '../../../shared/components/BrandMark';
@@ -162,9 +163,11 @@ export function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [emailTouched, setEmailTouched] = useState(false);
   const [passwordTouched, setPasswordTouched] = useState(false);
+  const [confirmPasswordTouched, setConfirmPasswordTouched] = useState(false);
   const [fullNameTouched, setFullNameTouched] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -178,6 +181,14 @@ export function LoginPage() {
   const [otpSubmitted, setOtpSubmitted] = useState(false);
   const [otpResetSuccessMessage, setOtpResetSuccessMessage] = useState<string | null>(null);
 
+  // Trạng thái xác thực OTP đăng ký tài khoản 2 bước
+  const [registerOtp, setRegisterOtp] = useState('');
+  const [registerOtpTouched, setRegisterOtpTouched] = useState(false);
+  const [registerOtpSubmitted, setRegisterOtpSubmitted] = useState(false);
+  const [isRegisterOtpStep, setIsRegisterOtpStep] = useState(false);
+  const [registerSuccessMessage, setRegisterSuccessMessage] = useState<string | null>(null);
+  const [registerDevOtp, setRegisterDevOtp] = useState<string | null>(null);
+
   // Trạng thái Google Identity Services (GIS)
   const googleButtonRef = useRef<HTMLDivElement>(null);
   const [gisReady, setGisReady] = useState(false);
@@ -186,11 +197,16 @@ export function LoginPage() {
 
   const loginMutation = useLogin();
   const registerMutation = useRegister();
+  const verifyRegistrationMutation = useVerifyRegistration();
   const forgotPasswordMutation = useForgotPassword();
   const resetPasswordMutation = useResetPassword();
   const googleLoginMutation = useGoogleLogin();
   const googleConfigQuery = useGoogleConfig();
   const githubConfigQuery = useGithubConfig();
+
+  const isRegisterOtpStepActive = mode === 'register' && (isRegisterOtpStep || Boolean(registerMutation.data));
+  const activeRegisterMessage = registerSuccessMessage || registerMutation.data?.message;
+  const activeRegisterDevOtp = registerDevOtp ?? registerMutation.data?.devOtp;
 
   const viteGoogleClientId = (import.meta as { env?: { VITE_GOOGLE_CLIENT_ID?: string } }).env
     ?.VITE_GOOGLE_CLIENT_ID;
@@ -199,6 +215,7 @@ export function LoginPage() {
   const isPending =
     loginMutation.isPending ||
     registerMutation.isPending ||
+    verifyRegistrationMutation.isPending ||
     forgotPasswordMutation.isPending ||
     resetPasswordMutation.isPending ||
     googleLoginMutation.isPending;
@@ -206,7 +223,9 @@ export function LoginPage() {
   const error =
     mode === 'forgot'
       ? (resetPasswordMutation.error ?? forgotPasswordMutation.error)
-      : (loginMutation.error ?? registerMutation.error ?? googleLoginMutation.error);
+      : isRegisterOtpStepActive
+        ? (verifyRegistrationMutation.error ?? registerMutation.error)
+        : (loginMutation.error ?? registerMutation.error ?? googleLoginMutation.error);
 
   const { t } = useLanguage();
 
@@ -300,8 +319,16 @@ export function LoginPage() {
   const emailError = validateEmailInput(email, t);
   const passwordError = validatePasswordInput(password, t);
   const fullNameError = mode === 'register' ? validateFullNameInput(fullName, t) : null;
+  const confirmPasswordError = mode === 'register'
+    ? !confirmPassword
+      ? t('Vui lòng nhập lại mật khẩu', 'Please confirm your password')
+      : confirmPassword !== password
+        ? t('Mật khẩu nhập lại không khớp', 'Passwords do not match')
+        : null
+    : null;
 
   const otpError = validateOtpInput(otp, t);
+  const registerOtpError = validateOtpInput(registerOtp, t);
   const resetNewPasswordError = validatePasswordInput(resetNewPassword, t);
   const resetConfirmError = !resetConfirmPassword
     ? t('Xác nhận mật khẩu mới không được để trống', 'Confirm password is required')
@@ -314,12 +341,18 @@ export function LoginPage() {
   const showPasswordError =
     mode !== 'forgot' && (passwordTouched || password.length > 0 || submitted) && Boolean(passwordError);
   const showPasswordValid = mode !== 'forgot' && (passwordTouched || password.length > 0) && !passwordError;
+  const showConfirmPasswordError =
+    mode === 'register' && (confirmPasswordTouched || confirmPassword.length > 0 || submitted) && Boolean(confirmPasswordError);
+  const showConfirmPasswordValid =
+    mode === 'register' && (confirmPasswordTouched || confirmPassword.length > 0) && !confirmPasswordError;
   const showFullNameError =
     mode === 'register' && (fullNameTouched || fullName.length > 0 || submitted) && Boolean(fullNameError);
   const showFullNameValid =
     mode === 'register' && (fullNameTouched || fullName.length > 0) && !fullNameError;
 
   const showOtpError = (otpTouched || otp.length > 0 || otpSubmitted) && Boolean(otpError);
+  const showRegisterOtpError =
+    (registerOtpTouched || registerOtp.length > 0 || registerOtpSubmitted) && Boolean(registerOtpError);
   const showResetNewPasswordError =
     (resetNewPasswordTouched || resetNewPassword.length > 0 || otpSubmitted) && Boolean(resetNewPasswordError);
   const showResetConfirmError =
@@ -331,6 +364,12 @@ export function LoginPage() {
     setOtpSubmitted(false);
     setOtp('');
     setOtpTouched(false);
+    setIsRegisterOtpStep(false);
+    setRegisterSuccessMessage(null);
+    setRegisterDevOtp(null);
+    setRegisterOtp('');
+    setRegisterOtpTouched(false);
+    setRegisterOtpSubmitted(false);
     setResetNewPassword('');
     setResetNewPasswordTouched(false);
     setResetConfirmPassword('');
@@ -339,9 +378,13 @@ export function LoginPage() {
     setGoogleConfigWarning(false);
     if (!email) setEmailTouched(false);
     if (!password) setPasswordTouched(false);
+    if (!confirmPassword) setConfirmPasswordTouched(false);
     if (!fullName) setFullNameTouched(false);
+    setConfirmPassword('');
+    setConfirmPasswordTouched(false);
     loginMutation.reset();
     registerMutation.reset();
+    verifyRegistrationMutation.reset();
     forgotPasswordMutation.reset();
     resetPasswordMutation.reset();
     googleLoginMutation.reset();
@@ -363,19 +406,51 @@ export function LoginPage() {
     setPasswordTouched(true);
     if (mode === 'register') {
       setFullNameTouched(true);
+      setConfirmPasswordTouched(true);
     }
 
-    if (emailError || passwordError || (mode === 'register' && fullNameError)) {
+    if (emailError || passwordError || (mode === 'register' && (fullNameError || confirmPasswordError))) {
       return;
     }
 
     const normalizedEmail = email.trim();
-    const onSuccess = () => navigate('/projects', { replace: true });
     if (mode === 'login') {
-      loginMutation.mutate({ email: normalizedEmail, password }, { onSuccess });
+      loginMutation.mutate({ email: normalizedEmail, password }, { onSuccess: () => navigate('/projects', { replace: true }) });
     } else {
-      registerMutation.mutate({ email: normalizedEmail, password, fullName: fullName.trim() }, { onSuccess });
+      registerMutation.mutate(
+        { email: normalizedEmail, password, fullName: fullName.trim() },
+        {
+          onSuccess: (data) => {
+            setIsRegisterOtpStep(true);
+            setRegisterSuccessMessage(data.message);
+            setRegisterDevOtp(data.devOtp ?? null);
+            setRegisterOtp('');
+            setRegisterOtpTouched(false);
+            setRegisterOtpSubmitted(false);
+          },
+        }
+      );
     }
+  };
+
+  const handleRegisterOtpSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    setRegisterOtpSubmitted(true);
+    setRegisterOtpTouched(true);
+
+    if (registerOtpError) {
+      return;
+    }
+
+    verifyRegistrationMutation.mutate(
+      {
+        email: email.trim(),
+        otp: registerOtp.trim(),
+      },
+      {
+        onSuccess: () => navigate('/projects', { replace: true }),
+      }
+    );
   };
 
   const handleOtpResetSubmit = (event: FormEvent) => {
@@ -400,10 +475,10 @@ export function LoginPage() {
         onSuccess: (res) => {
           setOtpResetSuccessMessage(
             res.message ||
-              t(
-                'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.',
-                'Password reset successfully. You can now sign in with your new password.'
-              )
+            t(
+              'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.',
+              'Password reset successfully. You can now sign in with your new password.'
+            )
           );
         },
       }
@@ -441,10 +516,15 @@ export function LoginPage() {
             <p className="text-xs text-body-subtle">
               {mode === 'forgot'
                 ? t(
-                    'Nhập email đã đăng ký để nhận mã OTP 6 chữ số qua Gmail.',
-                    'Enter your registered email to receive a 6-digit OTP via Gmail.'
+                  'Nhập email đã đăng ký để nhận mã OTP 6 chữ số qua Gmail.',
+                  'Enter your registered email to receive a 6-digit OTP via Gmail.'
+                )
+                : isRegisterOtpStepActive
+                  ? t(
+                    'Nhập mã OTP 6 chữ số đã gửi qua Gmail để kích hoạt tài khoản.',
+                    'Enter the 6-digit OTP sent to your Gmail to activate account.'
                   )
-                : t(
+                  : t(
                     'Đăng nhập để quản lý project và workflow AI QA.',
                     'Sign in to manage projects and the AI QA workflow.'
                   )}
@@ -673,6 +753,135 @@ export function LoginPage() {
               {t('Quay lại đăng nhập', 'Back to sign in')}
             </button>
           </form>
+        ) : isRegisterOtpStepActive ? (
+          <form onSubmit={handleRegisterOtpSubmit} noValidate className="space-y-4">
+            {activeRegisterMessage && (
+              <div
+                role="status"
+                data-testid="register-otp-banner"
+                className="space-y-2 rounded-base border border-border-success-subtle bg-success-soft p-3.5 text-xs text-fg-success-strong dark:text-fg-success-strong animate-fade-in"
+              >
+                <div className="flex items-start gap-2 font-medium">
+                  <MailCheck size={16} className="mt-0.5 shrink-0" />
+                  <span>{activeRegisterMessage}</span>
+                </div>
+                {activeRegisterDevOtp && (
+                  <div
+                    data-testid="register-dev-otp"
+                    className="mt-2 flex items-center justify-between rounded-control border border-border-success-subtle bg-neutral-primary-soft px-3 py-2 text-heading"
+                  >
+                    <span className="text-[11px] font-medium text-body-subtle">
+                      {t('Mã OTP dự phòng (Dev):', 'Dev Fallback OTP:')}
+                    </span>
+                    <span className="font-mono text-base font-bold tracking-widest text-fg-brand">
+                      {activeRegisterDevOtp}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center justify-between rounded-control border border-border-default bg-neutral-secondary-medium px-3 py-2 text-xs">
+              <span className="truncate font-medium text-heading">{email.trim()}</span>
+              <button
+                type="button"
+                data-testid="resend-register-otp-button"
+                disabled={isPending}
+                onClick={() => {
+                  verifyRegistrationMutation.reset();
+                  registerMutation.mutate(
+                    { email: email.trim(), password, fullName: fullName.trim() },
+                    {
+                      onSuccess: (data) => {
+                        setRegisterSuccessMessage(data.message);
+                        setRegisterDevOtp(data.devOtp ?? null);
+                      },
+                    }
+                  );
+                }}
+                className="ml-2 inline-flex shrink-0 items-center gap-1 font-semibold text-fg-brand hover:underline disabled:opacity-50"
+              >
+                <RefreshCw size={12} className={registerMutation.isPending ? 'animate-spin' : ''} />
+                {t('Gửi lại OTP', 'Resend OTP')}
+              </button>
+            </div>
+
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-semibold text-heading">
+                {t('Mã xác thực OTP (6 chữ số)', 'Verification OTP (6 digits)')}
+              </span>
+              <input
+                aria-label={t('Mã OTP', 'OTP Code')}
+                data-testid="register-otp-input"
+                aria-invalid={showRegisterOtpError}
+                className={`form-input font-mono tracking-widest ${showRegisterOtpError ? 'border-border-danger' : ''}`}
+                inputMode="numeric"
+                maxLength={6}
+                autoFocus
+                placeholder="000000"
+                value={registerOtp}
+                onChange={(event) => {
+                  setRegisterOtp(event.target.value.replace(/\D/g, '').slice(0, 6));
+                  if (!registerOtpTouched) setRegisterOtpTouched(true);
+                }}
+                required
+              />
+              {showRegisterOtpError && (
+                <p data-testid="register-otp-validation-error" className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-fg-danger-strong">
+                  <AlertCircle size={13} className="shrink-0" />
+                  <span>{registerOtpError}</span>
+                </p>
+              )}
+            </label>
+
+            {error && (
+              <div role="alert" className="rounded-base border border-border-danger-subtle bg-danger-soft p-3 text-sm font-medium text-fg-danger-strong animate-fade-in">
+                {getErrorMessage(error)}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              data-testid="verify-register-otp-submit"
+              className="btn btn-brand w-full"
+              disabled={isPending}
+            >
+              {verifyRegistrationMutation.isPending ? (
+                <Loader2 size={15} className="animate-spin" />
+              ) : (
+                <CheckCircle2 size={15} />
+              )}
+              {verifyRegistrationMutation.isPending
+                ? t('Đang xác thực...', 'Verifying...')
+                : t('Xác thực & Hoàn tất đăng ký', 'Verify & Complete registration')}
+            </button>
+
+            <div className="flex items-center justify-between pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsRegisterOtpStep(false);
+                  setRegisterSuccessMessage(null);
+                  setRegisterDevOtp(null);
+                  registerMutation.reset();
+                  verifyRegistrationMutation.reset();
+                  setRegisterOtp('');
+                  setRegisterOtpTouched(false);
+                }}
+                className="btn btn-ghost h-9 py-0"
+              >
+                <ArrowLeft size={13} />
+                {t('Quay lại chỉnh sửa', 'Back to edit')}
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('login')}
+                className="btn btn-ghost h-9 py-0"
+              >
+                {t('Quay lại đăng nhập', 'Back to sign in')}
+              </button>
+            </div>
+          </form>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             {mode === 'register' && (
@@ -775,9 +984,61 @@ export function LoginPage() {
               </label>
             )}
 
+            {mode === 'register' && (
+              <label className="block">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <span className="text-xs font-semibold text-heading">{t('Nhập lại mật khẩu', 'Confirm password')}</span>
+                  <span className="text-xs font-mono text-body-subtle">
+                    {confirmPassword.length}/{MAX_PASSWORD_LENGTH}
+                  </span>
+                </div>
+                <input
+                  aria-label={t('Nhập lại mật khẩu', 'Confirm password')}
+                  data-testid="confirm-password-input"
+                  aria-invalid={showConfirmPasswordError}
+                  className={`form-input ${showConfirmPasswordError ? 'border-border-danger ' : showConfirmPasswordValid ? 'border-border-success-subtle' : ''}`}
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={MIN_PASSWORD_LENGTH}
+                  maxLength={MAX_PASSWORD_LENGTH}
+                  placeholder={t('Nhập lại mật khẩu để xác nhận', 'Re-enter your password to confirm')}
+                  value={confirmPassword}
+                  onChange={(event) => {
+                    setConfirmPassword(event.target.value);
+                    if (!confirmPasswordTouched) setConfirmPasswordTouched(true);
+                  }}
+                  required
+                />
+                {showConfirmPasswordError && (
+                  <p data-testid="confirm-password-validation-error" className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-fg-danger-strong">
+                    <AlertCircle size={13} className="shrink-0" />
+                    <span>{confirmPasswordError}</span>
+                  </p>
+                )}
+                {showConfirmPasswordValid && (
+                  <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-fg-success-strong">
+                    <CheckCircle2 size={13} className="shrink-0" />
+                    <span>{t('Mật khẩu trùng khớp', 'Passwords match')}</span>
+                  </p>
+                )}
+              </label>
+            )}
+
             {error && (
-              <div role="alert" className="rounded-base border border-border-danger-subtle bg-danger-soft p-3 text-sm font-medium text-fg-danger-strong animate-fade-in">
-                {getErrorMessage(error)}
+              <div role="alert" className="rounded-base border border-border-danger-subtle bg-danger-soft p-3 text-sm font-medium text-fg-danger-strong animate-fade-in flex flex-col gap-1.5">
+                <div>{getErrorMessage(error)}</div>
+                {mode === 'register' && getErrorMessage(error).toLowerCase().includes('email') && (
+                  <div className="text-xs text-body-subtle">
+                    {t('Bạn đã có tài khoản?', 'Already have an account?')}{' '}
+                    <button
+                      type="button"
+                      onClick={() => switchMode('login')}
+                      className="font-semibold text-fg-brand hover:underline"
+                    >
+                      {t('Đăng nhập ngay', 'Sign in now')}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -857,13 +1118,13 @@ export function LoginPage() {
                   >
                     {gisLoadError
                       ? t(
-                          'Không thể tải script đăng nhập Google. Vui lòng tắt trình chặn quảng cáo hoặc thử lại.',
-                          'Could not load Google Sign-In script. Please disable ad-blockers or try again.'
-                        )
+                        'Không thể tải script đăng nhập Google. Vui lòng tắt trình chặn quảng cáo hoặc thử lại.',
+                        'Could not load Google Sign-In script. Please disable ad-blockers or try again.'
+                      )
                       : t(
-                          'Chức năng Đăng nhập Google cần cấu hình GOOGLE_CLIENT_ID trong file .env của Backend.',
-                          'Google Sign-In requires GOOGLE_CLIENT_ID configured in backend .env.'
-                        )}
+                        'Chức năng Đăng nhập Google cần cấu hình GOOGLE_CLIENT_ID trong file .env của Backend.',
+                        'Google Sign-In requires GOOGLE_CLIENT_ID configured in backend .env.'
+                      )}
                   </div>
                 )}
 

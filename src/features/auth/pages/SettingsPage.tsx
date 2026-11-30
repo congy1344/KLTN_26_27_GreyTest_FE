@@ -434,9 +434,6 @@ export function SettingsPage() {
                   <h2 className="text-base font-semibold text-heading font-display">
                     {t('Hạn mức sử dụng', 'Usage quota')}
                   </h2>
-                  <p className="text-xs text-body-subtle mt-0.5">
-                    {t('1 lượt tương ứng với 2 Unit Test, 2 Test Case, 2 Test Plan hoặc 3 phương thức mã nguồn.', '1 credit corresponds to 2 Unit Tests, 2 Test Cases, 2 Test Plans, or 3 source methods.')}
-                  </p>
                 </div>
                 {quota && (
                   <div className="space-y-1 text-xs">
@@ -465,12 +462,6 @@ export function SettingsPage() {
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-body-subtle">
-                      {t(
-                        '* Ngày hồi phục lượt AI chỉ làm mới số lượt gọi AI về 0 theo chu kỳ, không phải ngày hết hạn của tài khoản.',
-                        '* The reset date only refreshes your AI credits to 0 for the new cycle; your plan remains active.'
-                      )}
-                    </p>
                   </div>
                 )}
               </div>

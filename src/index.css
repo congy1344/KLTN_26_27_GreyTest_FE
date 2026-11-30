@@ -649,9 +649,10 @@
 @layer base {
   html, body { overflow-x: clip; }
   body { font-size: 14px; font-variant-numeric: tabular-nums; }
-  h1, h2 { font-family: var(--font-display); text-wrap: balance; font-weight: 600; color: var(--heading); }
+  h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); text-wrap: balance; font-weight: 600; color: var(--heading); }
   h1 { font-size: 28px; line-height: 1.25; }
   h2 { font-size: 18px; line-height: 1.4; }
+  p, li, dd, dt, figcaption, [role="alert"] { text-wrap: pretty; }
   code, pre, kbd, samp { font-family: var(--font-mono); }
 }
 

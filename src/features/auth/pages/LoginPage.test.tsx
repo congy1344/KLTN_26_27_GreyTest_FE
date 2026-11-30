@@ -14,7 +14,22 @@ const loginMutationMock = vi.hoisted(() => ({
   error: null as any,
 }));
 
-const registerMutationMock = vi.hoisted(() => ({
+const registerMutationMock = vi.hoisted(() => {
+  const mock = {
+    mutate: vi.fn(),
+    reset: vi.fn(() => {
+      mock.data = null;
+      mock.error = null;
+      mock.isPending = false;
+    }),
+    isPending: false,
+    error: null as any,
+    data: null as any,
+  };
+  return mock;
+});
+
+const verifyRegistrationMutationMock = vi.hoisted(() => ({
   mutate: vi.fn(),
   reset: vi.fn(),
   isPending: false,
@@ -46,6 +61,7 @@ const googleLoginMutationMock = vi.hoisted(() => ({
 vi.mock('../hooks/useAuth', () => ({
   useLogin: () => loginMutationMock,
   useRegister: () => registerMutationMock,
+  useVerifyRegistration: () => verifyRegistrationMutationMock,
   useForgotPassword: () => forgotPasswordMutationMock,
   useResetPassword: () => resetPasswordMutationMock,
   useGoogleLogin: () => googleLoginMutationMock,
@@ -79,6 +95,8 @@ describe('LoginPage', () => {
     localStorage.clear();
     loginMutationMock.error = null;
     registerMutationMock.error = null;
+    registerMutationMock.data = null;
+    verifyRegistrationMutationMock.error = null;
     forgotPasswordMutationMock.error = null;
     forgotPasswordMutationMock.data = null;
     resetPasswordMutationMock.error = null;
@@ -278,5 +296,127 @@ describe('LoginPage', () => {
     expect(googleBtn).toBeInTheDocument();
     fireEvent.click(googleBtn);
     expect(screen.getByTestId('google-config-warning')).toBeInTheDocument();
+  });
+
+  it('handles 2-step registration with email OTP verification', () => {
+    const { rerender } = render(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={['/register']}>
+          <LocationDisplay />
+          <Routes>
+            <Route path="/register" element={<LoginPage />} />
+          </Routes>
+        </MemoryRouter>
+      </ThemeProvider>
+    );
+
+    const fullNameInput = screen.getByLabelText('Họ tên');
+    const emailInput = screen.getByLabelText('Email');
+    const passwordInput = screen.getByLabelText('Mật khẩu');
+    const confirmPasswordInput = screen.getByLabelText('Nhập lại mật khẩu');
+
+    fireEvent.change(fullNameInput, { target: { value: 'Nguyen Van Dev' } });
+    fireEvent.change(emailInput, { target: { value: 'dev@gmail.com' } });
+    fireEvent.change(passwordInput, { target: { value: 'DevPass123' } });
+    fireEvent.change(confirmPasswordInput, { target: { value: 'DevPass123' } });
+    fireEvent.submit(emailInput.closest('form')!);
+
+    expect(registerMutationMock.mutate).toHaveBeenCalledWith(
+      {
+        fullName: 'Nguyen Van Dev',
+        email: 'dev@gmail.com',
+        password: 'DevPass123',
+      },
+      expect.any(Object)
+    );
+
+    // Bước 2: Backend trả về thông báo đã gửi OTP
+    registerMutationMock.data = {
+      message: 'Đã gửi mã OTP 6 chữ số tới dev@gmail.com',
+      mailSent: false,
+      devOtp: '123456',
+    };
+
+    rerender(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={['/register']}>
+          <LocationDisplay />
+          <Routes>
+            <Route path="/register" element={<LoginPage />} />
+          </Routes>
+        </MemoryRouter>
+      </ThemeProvider>
+    );
+
+    expect(screen.getByTestId('register-otp-banner')).toHaveTextContent('Đã gửi mã OTP 6 chữ số');
+    expect(screen.getByTestId('register-dev-otp')).toHaveTextContent('123456');
+
+    // Nhập OTP và submit xác thực
+    fireEvent.change(screen.getByTestId('register-otp-input'), { target: { value: '123456' } });
+    fireEvent.submit(screen.getByTestId('verify-register-otp-submit').closest('form')!);
+
+    expect(verifyRegistrationMutationMock.mutate).toHaveBeenCalledWith(
+      {
+        email: 'dev@gmail.com',
+        otp: '123456',
+      },
+      expect.any(Object)
+    );
+
+    // Bấm nút gửi lại OTP
+    fireEvent.click(screen.getByTestId('resend-register-otp-button'));
+    expect(registerMutationMock.mutate).toHaveBeenCalledTimes(2);
+
+    // Bấm quay lại chỉnh sửa thông tin
+    fireEvent.click(screen.getByRole('button', { name: /Quay lại chỉnh sửa/i }));
+    expect(screen.getByLabelText('Họ tên')).toBeInTheDocument();
+  });
+
+  it('blocks submission on registration step 2 when OTP is less than 6 digits', () => {
+    registerMutationMock.data = {
+      message: 'Đã gửi mã OTP',
+      mailSent: true,
+    };
+
+    renderLoginPage(['/register']);
+
+    fireEvent.change(screen.getByTestId('register-otp-input'), { target: { value: '12' } });
+    fireEvent.submit(screen.getByTestId('verify-register-otp-submit').closest('form')!);
+
+    expect(screen.getByTestId('register-otp-validation-error')).toHaveTextContent(/6 chữ số/i);
+    expect(verifyRegistrationMutationMock.mutate).not.toHaveBeenCalled();
+  });
+
+  it('validates confirm password matching on registration form', () => {
+    renderLoginPage(['/register']);
+
+    const fullNameInput = screen.getByLabelText('Họ tên');
+    const emailInput = screen.getByLabelText('Email');
+    const passwordInput = screen.getByLabelText('Mật khẩu');
+    const confirmPasswordInput = screen.getByLabelText('Nhập lại mật khẩu');
+
+    fireEvent.change(fullNameInput, { target: { value: 'Dev User' } });
+    fireEvent.change(emailInput, { target: { value: 'newuser@gmail.com' } });
+    fireEvent.change(passwordInput, { target: { value: 'Password123' } });
+    fireEvent.change(confirmPasswordInput, { target: { value: 'Different123' } });
+
+    fireEvent.submit(confirmPasswordInput.closest('form')!);
+
+    expect(screen.getByTestId('confirm-password-validation-error')).toHaveTextContent(/không khớp/i);
+    expect(registerMutationMock.mutate).not.toHaveBeenCalled();
+
+    // Sửa lại cho trùng khớp
+    fireEvent.change(confirmPasswordInput, { target: { value: 'Password123' } });
+    expect(screen.getByText(/Mật khẩu trùng khớp/i)).toBeInTheDocument();
+
+    fireEvent.submit(confirmPasswordInput.closest('form')!);
+    expect(registerMutationMock.mutate).toHaveBeenCalledWith(
+      {
+        fullName: 'Dev User',
+        email: 'newuser@gmail.com',
+        password: 'Password123',
+      },
+      expect.any(Object)
+    );
   });
 });

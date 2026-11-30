@@ -26,6 +26,17 @@ export interface RegisterRequest extends LoginRequest {
   fullName: string;
 }
 
+export interface RegisterResponse {
+  message: string;
+  mailSent: boolean;
+  devOtp?: string | null;
+}
+
+export interface VerifyRegistrationRequest {
+  email: string;
+  otp: string;
+}
+
 export interface ForgotPasswordRequest {
   email: string;
 }

@@ -5,7 +5,11 @@ export type ActivityAction =
   | 'GENERATE_TEST_CASE' | 'GENERATE_UNIT_TEST' | 'COVERAGE_REFINEMENT'
   | 'LLM_CALL' | 'ADMIN_STATUS_CHANGE' | 'ADMIN_ROLE_CHANGE' | 'ADMIN_QUOTA_CHANGE'
   | 'USER_UPGRADE_TIER' | 'USER_CANCEL_TIER' | 'ADMIN_TIER_CHANGE'
-  | 'USER_LOGIN';
+  | 'USER_LOGIN' | 'USER_UPDATE_PROFILE'
+  | 'ADMIN_BREAK_GLASS_REQUESTED' | 'ADMIN_BREAK_GLASS_GRANTED' | 'ADMIN_BREAK_GLASS_REVOKED'
+  | 'PROJECT_ACCESS_DENIED' | 'PROJECT_DELETED'
+  | 'SOURCE_UPLOADED' | 'SOURCE_IMPORTED' | 'SOURCE_ACCESSED' | 'SOURCE_DOWNLOADED'
+  | 'STORAGE_ENCRYPTION_MIGRATED' | 'STORAGE_ENCRYPTION_ROLLED_BACK';
 
 export interface PageResult<T> {
   content: T[];
@@ -438,4 +442,24 @@ export interface RateLimitConfigUpdate {
   rateLimitPerMinute?: number;
   underAttackRateLimitPerMinute?: number;
   burstLimitPerSecond?: number;
+}
+
+export interface BreakGlassGrant {
+  id: number;
+  projectId: number;
+  adminUserId: number;
+  approverUserId: number;
+  reason: string;
+  durationMinutes: number;
+  status: string;
+  grantedAt: string | null;
+  expiresAt: string | null;
+  active: boolean;
+}
+
+export interface BreakGlassRequestPayload {
+  projectId: number;
+  approverUserId: number;
+  reason: string;
+  durationMinutes: number;
 }

@@ -4,14 +4,14 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useAdminLogin, useGoogleLogin, useLogin, useLogout, useRegister } from './useAuth';
-import { adminLogin, googleLogin, login, register } from '../api/auth-api';
+import { useAdminLogin, useGoogleLogin, useLogin, useLogout, useVerifyRegistration } from './useAuth';
+import { adminLogin, googleLogin, login, verifyRegistration } from '../api/auth-api';
 
 vi.mock('../api/auth-api', () => ({
   adminLogin: vi.fn(),
   googleLogin: vi.fn(),
   login: vi.fn(),
-  register: vi.fn(),
+  verifyRegistration: vi.fn(),
   fetchCurrentUser: vi.fn(),
   fetchGoogleConfig: vi.fn(),
 }));
@@ -29,7 +29,7 @@ describe('auth session cache isolation', () => {
   it.each([
     ['login', useLogin, login],
     ['admin login', useAdminLogin, adminLogin],
-    ['register', useRegister, register],
+    ['verify registration', useVerifyRegistration, verifyRegistration],
   ] as const)('clears old user projects when %s succeeds', async (_name, useMutation, api) => {
     const { client, wrapper } = setup();
     const response = { token: 'new-jwt', user: { id: 2, email: 'new@greytest.dev', fullName: 'New User', role: 'USER' as const, tier: 'FREE' as const } };
@@ -37,7 +37,7 @@ describe('auth session cache isolation', () => {
     const { result } = renderHook(() => useMutation(), { wrapper });
 
     await act(async () => {
-      await result.current.mutateAsync({ email: 'new@greytest.dev', password: 'correct-password', fullName: 'New User' });
+      await result.current.mutateAsync({ email: 'new@greytest.dev', password: 'correct-password', otp: '123456' } as any);
     });
 
     await waitFor(() => expect(localStorage.getItem('greytest.token')).toBe('new-jwt'));

@@ -15,6 +15,18 @@ const labels: Record<ActivityAction, string> = {
   USER_CANCEL_TIER: 'Người dùng hủy gói về Free',
   ADMIN_TIER_CHANGE: 'Đổi gói tài khoản (Tier)',
   USER_LOGIN: 'Đăng nhập hệ thống',
+  USER_UPDATE_PROFILE: 'Cập nhật hồ sơ cá nhân',
+  ADMIN_BREAK_GLASS_REQUESTED: 'Yêu cầu Break-Glass',
+  ADMIN_BREAK_GLASS_GRANTED: 'Phê duyệt Break-Glass',
+  ADMIN_BREAK_GLASS_REVOKED: 'Thu hồi quyền Break-Glass',
+  PROJECT_ACCESS_DENIED: 'Chặn truy cập trái phép (Zero-Trust / IDOR)',
+  PROJECT_DELETED: 'Xóa dự án',
+  SOURCE_UPLOADED: 'Tải lên mã nguồn ZIP',
+  SOURCE_IMPORTED: 'Nhập mã nguồn từ GitHub',
+  SOURCE_ACCESSED: 'Truy cập mã nguồn dự án',
+  SOURCE_DOWNLOADED: 'Tải xuống gói Unit Test',
+  STORAGE_ENCRYPTION_MIGRATED: 'Mã hóa lưu trữ dự án (AES-256)',
+  STORAGE_ENCRYPTION_ROLLED_BACK: 'Giải mã hoàn tác lưu trữ dự án',
 };
 
 const adminSubActionLabels: Record<string, string> = {
@@ -93,6 +105,9 @@ export function formatActivityMetadata(metadata: Record<string, unknown> = {}): 
   if (typeof metadata.quotaLimit === 'number') parts.push(`Quota ${metadata.quotaLimit} lượt`);
   if (metadata.quotaLimit === null) parts.push('Quota Không giới hạn');
   if (typeof metadata.reason === 'string' && metadata.reason.trim()) parts.push(`Lý do: ${metadata.reason.trim()}`);
+  if (metadata.grantId != null) parts.push(`Phiếu #${metadata.grantId}`);
+  if (metadata.approverUserId != null) parts.push(`Người duyệt: Admin #${metadata.approverUserId}`);
+  if (metadata.durationMinutes != null) parts.push(`Thời hạn: ${metadata.durationMinutes} phút`);
   if (typeof metadata.model === 'string') parts.push(`Model ${metadata.model}`);
   if (typeof metadata.provider === 'string') parts.push(`Provider ${metadata.provider}`);
 

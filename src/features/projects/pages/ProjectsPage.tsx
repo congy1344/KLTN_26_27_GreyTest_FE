@@ -59,7 +59,12 @@ export function ProjectsPage() {
           <div className="relative mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-8 px-4 py-12 sm:px-8 sm:pb-14">
             <div className="max-w-[600px]">
               <h1 className="font-display text-[40px] font-bold leading-tight sm:text-[44px]">{t('Dự án của bạn', 'Your projects')}</h1>
-              <p className="mt-3 max-w-[520px] text-base text-band-muted">{t('Tải một dự án Java Spring Boot lên để GreyTest đọc mã nguồn, rút Business Rule và sinh test theo từng nhánh.', 'Upload a Java Spring Boot project for GreyTest to read its source, extract Business Rules, and generate tests for each branch.')}</p>
+              <p className="mt-3 max-w-[520px] text-base text-band-muted text-pretty">
+                {t(
+                  'Tải một dự án Java Spring Boot lên để GreyTest đọc mã nguồn, rút\u00A0Business\u00A0Rule và sinh test theo từng nhánh.',
+                  'Upload a Java Spring Boot project for GreyTest to read its source, extract Business Rules, and generate tests for each branch.'
+                )}
+              </p>
             </div>
             <div className="flex flex-wrap gap-3">
               <Link to="/projects/new?source=zip" className="btn btn-brand min-h-[46px] px-5"><Upload size={16} aria-hidden="true" />{t('Tải file ZIP', 'Upload ZIP')}</Link>

@@ -123,8 +123,8 @@ export function ProjectWorkflowTabs({ projectId, active, status, reachedStatus, 
               </span>
             </div>
             <span className="mt-3 min-w-0">
-              <span className="block text-xs font-semibold text-heading">{tab.label}</span>
-              <span className="mt-1 block text-xs leading-relaxed text-body-subtle">{description}</span>
+              <span className="block text-xs font-semibold text-heading whitespace-nowrap">{tab.label}</span>
+              <span className="mt-1 block text-xs leading-relaxed text-body-subtle text-pretty">{description}</span>
             </span>
           </div>
         );

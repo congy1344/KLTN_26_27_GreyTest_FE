@@ -12,6 +12,7 @@ import {
   LogOut,
   Menu,
   MessageSquareText,
+  ShieldAlert,
   Users,
   X,
 } from 'lucide-react';
@@ -49,7 +50,7 @@ const ADMIN_NAV_GROUPS: ReadonlyArray<{ titleVi: string; titleEn: string; items:
     titleEn: 'AI & Test Operations',
     items: [
       { to: '/admin/jobs', icon: Layers, labelVi: 'Hàng đợi sinh test', labelEn: 'Test Gen Jobs' },
-      { to: '/admin/ai-providers', icon: Cpu, labelVi: 'Cổng AI & Model key', labelEn: 'AI Providers & Keys' },
+      { to: '/admin/ai-providers', icon: Cpu, labelVi: 'Mô hình AI & API Key', labelEn: 'AI Models & Keys' },
       { to: '/admin/quotas', icon: BarChart3, labelVi: 'Hạn ngạch & quota', labelEn: 'Usage & Quotas' },
     ],
   },
@@ -58,6 +59,7 @@ const ADMIN_NAV_GROUPS: ReadonlyArray<{ titleVi: string; titleEn: string; items:
     titleEn: 'Administration',
     items: [
       { to: '/admin/users', icon: Users, labelVi: 'Danh sách người dùng', labelEn: 'User Accounts' },
+      { to: '/admin/break-glass', icon: ShieldAlert, labelVi: 'Truy cập khẩn cấp', labelEn: 'Break-Glass Access' },
       { to: '/admin/feedback', icon: MessageSquareText, labelVi: 'Phản hồi người dùng', labelEn: 'User Feedbacks' },
       { to: '/admin/activity', icon: Activity, labelVi: 'Nhật ký hoạt động', labelEn: 'Audit Activity Logs' },
     ],
@@ -93,17 +95,15 @@ export function AdminShell({ children }: AdminShellProps) {
   const displayName = user?.fullName?.trim() || user?.email || 'Admin';
 
   const navItemClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-3 rounded-control px-3 py-2.5 text-sm font-semibold transition-colors duration-150 ${
-      isActive
-        ? 'bg-brand-softer text-fg-brand-strong'
-        : 'text-body hover:bg-neutral-secondary-soft hover:text-heading'
+    `flex items-center gap-3 rounded-control px-3 py-2.5 text-sm font-semibold transition-colors duration-150 whitespace-nowrap ${isActive
+      ? 'bg-brand-softer text-fg-brand-strong'
+      : 'text-body hover:bg-neutral-secondary-soft hover:text-heading'
     }`;
 
   const mobileNavItemClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-3 rounded-control px-3.5 py-2.5 text-sm font-semibold transition-colors duration-150 ${
-      isActive
-        ? 'bg-brand-softer text-fg-brand-strong font-bold'
-        : 'text-body hover:bg-neutral-secondary-soft hover:text-heading'
+    `flex items-center gap-3 rounded-control px-3.5 py-2.5 text-sm font-semibold transition-colors duration-150 whitespace-nowrap ${isActive
+      ? 'bg-brand-softer text-fg-brand-strong font-bold'
+      : 'text-body hover:bg-neutral-secondary-soft hover:text-heading'
     }`;
 
   return (

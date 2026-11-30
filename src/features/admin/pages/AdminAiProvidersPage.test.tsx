@@ -102,7 +102,7 @@ describe('AdminAiProvidersPage', () => {
     expect(screen.queryByRole('button', { name: /Hiện toàn bộ khóa API/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Sao chép khóa API/i })).not.toBeInTheDocument();
     // Chỉ còn 1 khoá thì không cho xoá, tránh tắt hẳn AI.
-    expect(screen.queryByRole('button', { name: /Xoá khoá vị trí/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /(Xóa|Xoá) (khoá|API Key) vị trí/i })).not.toBeInTheDocument();
   });
 
   it('saves a new key for an empty slot after confirmation', () => {
@@ -117,11 +117,11 @@ describe('AdminAiProvidersPage', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Thêm' }));
-    const input = screen.getByLabelText(/Khoá API vị trí/);
+    const input = screen.getByLabelText(/(Khoá|API Key) vị trí/i);
     expect(input).toHaveAttribute('type', 'password');
     fireEvent.change(input, { target: { value: 'sk-new-rotation-key-0002' } });
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu khoá' }));
+    fireEvent.click(screen.getByRole('button', { name: /Lưu (khoá|Key)/i }));
 
     expect(mockUpdateKeys).toHaveBeenCalledWith(
       { slots: [{ slot: expect.any(Number), key: 'sk-new-rotation-key-0002' }] },

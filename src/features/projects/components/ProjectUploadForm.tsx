@@ -363,7 +363,7 @@ export function ProjectUploadForm({ onSuccess, source }: ProjectUploadFormProps 
                       ? t('Phiên liên kết GitHub đã hết hạn', 'GitHub session expired')
                       : t('Chưa kết nối GitHub', 'GitHub not connected')}
                   </p>
-                  <p className="max-w-xs text-xs text-body-subtle">
+                  <p className="max-w-sm text-xs text-body-subtle text-pretty">
                     {isGithubTokenExpired
                       ? t('Token truy cập GitHub đã hết hạn hoặc bị thu hồi. Vui lòng kết nối lại để tải danh sách repository.', 'Your GitHub access token has expired or been revoked. Please reconnect to load your repositories.')
                       : t('Kết nối tài khoản GitHub để truy cập và chọn trực tiếp danh sách repository của bạn.', 'Connect your GitHub account to access and choose from your repositories directly.')}

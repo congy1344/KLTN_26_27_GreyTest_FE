@@ -99,7 +99,7 @@ export function ProjectPageHeader({
                 <h1 className={compact ? 'font-display text-[28px] font-semibold text-heading' : 'truncate font-semibold text-heading text-[28px] font-display'}>
                   {compact ? titlePrefix : titlePrefix ? `${titlePrefix}: ${project.name}` : project.name}
                 </h1>
-                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-body-subtle">{subtitle}</p>
+                <p className="mt-2 max-w-3xl text-sm leading-relaxed text-body-subtle text-pretty">{subtitle}</p>
               </div>
             </div>
             <div className={compact ? 'flex flex-[1_1_220px] flex-wrap items-center justify-end gap-2' : 'flex shrink-0 flex-wrap items-center gap-3'}>

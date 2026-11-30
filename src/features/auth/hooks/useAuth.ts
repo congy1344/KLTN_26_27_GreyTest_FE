@@ -17,6 +17,7 @@ import {
   register,
   resetPassword,
   updateProfile,
+  verifyRegistration,
 } from '../api/auth-api';
 import type { AuthUser, LoginResponse } from '../types';
 
@@ -165,9 +166,15 @@ export function useAdminLogin() {
 }
 
 export function useRegister() {
-  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: register,
+  });
+}
+
+export function useVerifyRegistration() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: verifyRegistration,
     onSuccess: (data) => applyAuthSession(queryClient, data),
   });
 }

@@ -1,6 +1,6 @@
 ﻿// @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QuotaMeter } from './QuotaMeter';
@@ -31,6 +31,47 @@ describe('QuotaMeter', () => {
     expect(view.container.querySelector('.w-\\[72px\\]')).toBeNull();
     fireEvent.click(screen.getByRole('button'));
     expect(screen.getByText('Đã dùng').nextElementSibling).toHaveTextContent('214');
+  });
+  it('opens on hover and closes when mouse leaves after grace delay', () => {
+    show();
+    const button = screen.getByRole('button', { name: /Hạn mức AI:/ });
+    const wrapper = button.parentElement!;
+
+    // Hover opens the details popover
+    fireEvent.mouseEnter(wrapper);
+    expect(screen.getByRole('region', { name: 'Hạn mức gọi AI' })).toBeVisible();
+
+    // Mouse leaves, stays open during grace delay
+    fireEvent.mouseLeave(wrapper);
+    expect(screen.getByRole('region', { name: 'Hạn mức gọi AI' })).toBeVisible();
+
+    // After 200ms grace period expires, popover closes
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(screen.queryByRole('region')).toBeNull();
+  });
+  it('cancels close timer when pointer re-enters within grace period', () => {
+    show();
+    const wrapper = screen.getByRole('button', { name: /Hạn mức AI:/ }).parentElement!;
+    fireEvent.mouseEnter(wrapper);
+    fireEvent.mouseLeave(wrapper);
+    act(() => { vi.advanceTimersByTime(100); });
+    fireEvent.mouseEnter(wrapper);
+    act(() => { vi.advanceTimersByTime(150); });
+    expect(screen.getByRole('region', { name: 'Hạn mức gọi AI' })).toBeVisible();
+  });
+  it('keeps popover open on mouse leave if focus is inside', () => {
+    show();
+    const wrapper = screen.getByRole('button', { name: /Hạn mức AI:/ }).parentElement!;
+    fireEvent.mouseEnter(wrapper);
+    const link = screen.getByRole('link', { name: 'Xem chi tiết' });
+    link.focus();
+    expect(document.activeElement).toBe(link);
+
+    fireEvent.mouseLeave(wrapper);
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(screen.getByRole('region', { name: 'Hạn mức gọi AI' })).toBeVisible();
   });
   it('opens and closes by mouse, outside click and Escape, returning focus', () => {
     show();

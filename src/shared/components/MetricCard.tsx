@@ -27,7 +27,7 @@ export function MetricCard({ icon: Icon, label, value, tone = 'neutral', hint, t
         }`}>
           <Icon size={16} strokeWidth={1.8} />
         </div>
-        <p className="text-xs font-semibold text-body-subtle">{label}</p>
+        <p className="text-xs font-semibold text-body-subtle text-balance">{label}</p>
         <p className="mt-1 text-[22px] font-semibold text-heading font-sans tabular-nums">{value}</p>
       </div>
 
@@ -40,7 +40,7 @@ export function MetricCard({ icon: Icon, label, value, tone = 'neutral', hint, t
                 <span>{trend.value}</span>
               </Tag>
               {trend.label && (
-                <span className="text-xs text-body-subtle">{trend.label}</span>
+                <span className="text-xs text-body-subtle whitespace-nowrap">{trend.label}</span>
               )}
             </div>
           );

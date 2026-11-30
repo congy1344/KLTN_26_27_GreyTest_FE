@@ -25,25 +25,63 @@ export function UserDropdownMenu({ logoutTo = '/' }: UserDropdownMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const hoverTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { data: user } = useCurrentUser();
   const logout = useLogout();
   const navigate = useNavigate();
   const { t } = useLanguage();
 
-  // Đóng menu khi click ra ngoài
+  const clearHoverTimeout = () => {
+    if (hoverTimeout.current) {
+      clearTimeout(hoverTimeout.current);
+      hoverTimeout.current = null;
+    }
+  };
+
+  const handleMouseEnter = () => {
+    clearHoverTimeout();
+    setIsOpen(true);
+  };
+
+  const handleMouseLeave = () => {
+    clearHoverTimeout();
+    hoverTimeout.current = setTimeout(() => {
+      if (dropdownRef.current?.contains(document.activeElement)) {
+        return;
+      }
+      setIsOpen(false);
+    }, 200);
+  };
+
+  useEffect(() => {
+    return () => {
+      clearHoverTimeout();
+    };
+  }, []);
+
+  // Đóng menu khi click ra ngoài hoặc bấm Escape
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        clearHoverTimeout();
+        setIsOpen(false);
+      }
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !showHelpModal) {
+        clearHoverTimeout();
         setIsOpen(false);
       }
     }
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, showHelpModal]);
 
   // Đóng modal Help khi bấm Escape
   useEffect(() => {
@@ -56,6 +94,7 @@ export function UserDropdownMenu({ logoutTo = '/' }: UserDropdownMenuProps) {
   }, [showHelpModal]);
 
   const handleLogout = () => {
+    clearHoverTimeout();
     setIsOpen(false);
     logout();
     navigate(logoutTo, { replace: true });
@@ -66,24 +105,37 @@ export function UserDropdownMenu({ logoutTo = '/' }: UserDropdownMenuProps) {
   const isPlus = user?.tier === 'PLUS';
 
   return (
-    <div className="relative inline-block text-left" ref={dropdownRef}>
+    <div
+      className="relative inline-block text-left"
+      ref={dropdownRef}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      onBlur={(e) => {
+        if (!dropdownRef.current?.contains(e.relatedTarget as Node)) {
+          clearHoverTimeout();
+          setIsOpen(false);
+        }
+      }}
+    >
       {/* Trigger Button */}
       <button
         type="button"
         data-testid="user-menu-trigger"
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => {
+          clearHoverTimeout();
+          setIsOpen((prev) => !prev);
+        }}
         className="group flex items-center gap-2 rounded-control border border-border-default bg-neutral-primary-soft py-1 pl-1.5 pr-2.5 text-[12px] font-medium text-heading transition-colors duration-200 hover:border-border-default-strong hover:bg-neutral-secondary-soft"
         aria-expanded={isOpen}
         aria-haspopup="true"
       >
         <span
-          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-heading  ${
-            isPro
+          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-heading  ${isPro
+            ? 'bg-neutral-secondary-medium text-heading '
+            : isPlus
               ? 'bg-neutral-secondary-medium text-heading '
-              : isPlus
-                ? 'bg-neutral-secondary-medium text-heading '
-                : 'bg-neutral-secondary-medium text-heading'
-          }`}
+              : 'bg-neutral-secondary-medium text-heading'
+            }`}
         >
           {initial}
         </span>
@@ -114,7 +166,7 @@ export function UserDropdownMenu({ logoutTo = '/' }: UserDropdownMenuProps) {
         <div
           role="menu"
           data-testid="user-dropdown-menu"
-          className="absolute right-0 mt-2 w-56 origin-top-right rounded-base border border-border-default bg-neutral-primary-soft p-1.5 text-body shadow-xl animate-fade-in z-50"
+          className="absolute right-0 mt-2 w-56 origin-top-right rounded-base border border-border-default bg-neutral-primary-soft p-1.5 text-body shadow-xl animate-fade-in z-50 before:absolute before:-top-3 before:left-0 before:right-0 before:h-3"
         >
           {/* Header tóm tắt người dùng */}
           <div className="mb-1 border-b border-border-default-subtle px-3 py-2">

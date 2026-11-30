@@ -520,5 +520,5 @@ export function AdminUsersPage() {
 
 function SummaryCard({ icon: Icon, label, value, tone }: { icon: typeof Users; label: string; value: number; tone: 'brand' | 'success' | 'danger' | 'warning' }) {
   const colors = { brand: 'bg-brand-softer text-fg-brand-strong', success: 'bg-success-soft text-fg-success-strong', danger: 'bg-danger-soft text-fg-danger-strong', warning: 'bg-warning-soft text-fg-warning' };
-  return <div className="rounded-base border border-border-default bg-neutral-primary-soft p-4 shadow-sm"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-medium text-body-subtle">{label}</p><p className="mt-1 text-2xl font-bold text-heading font-sans tabular-nums">{value}</p></div><span className={`flex h-10 w-10 items-center justify-center rounded-base ${colors[tone]}`}><Icon size={18} /></span></div></div>;
+  return <div className="rounded-base border border-border-default bg-neutral-primary-soft p-4 shadow-sm"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-medium text-body-subtle whitespace-nowrap">{label}</p><p className="mt-1 text-2xl font-bold text-heading font-sans tabular-nums">{value}</p></div><span className={`flex h-10 w-10 items-center justify-center rounded-base ${colors[tone]}`}><Icon size={18} /></span></div></div>;
 }

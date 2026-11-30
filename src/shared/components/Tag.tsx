@@ -19,7 +19,7 @@ type TagProps = Omit<ComponentPropsWithoutRef<'span'>, 'children'> & { children:
 
 export function Tag({ variant = 'meta', tone, icon: Icon, children, className = '', ...props }: TagProps) {
   return (
-    <span {...props} data-tone={variant === 'status' ? tone : 'neutral'} className={`inline-flex items-center gap-1 ${variant === 'status'
+    <span {...props} data-tone={variant === 'status' ? tone : 'neutral'} className={`inline-flex items-center gap-1 shrink-0 whitespace-nowrap ${variant === 'status'
       ? `rounded-control px-2.5 py-1 font-sans text-xs font-semibold ${TONE_PILL[tone!]}`
       : 'rounded-control bg-neutral-secondary-medium px-2.5 py-1 text-xs font-semibold text-heading'} ${className}`}>
       {Icon && <Icon size={13} strokeWidth={2.2} aria-hidden="true" className={`shrink-0 ${Icon === Loader2 ? 'animate-spin' : ''}`} />}

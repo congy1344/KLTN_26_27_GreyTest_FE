@@ -157,7 +157,7 @@ export function AdminAiProvidersPage() {
           </Tag>
         </div>
         <h1 className="mt-1 text-2xl font-bold text-heading sm:text-3xl">
-          {language === 'vi' ? 'Cổng mô hình AI & bể khóa xoay vòng' : "AI providers & dynamic key management"}
+          {language === 'vi' ? 'Mô hình AI & Quản lý API Key' : "AI Models & API Key Management"}
         </h1>
       </div>
 
@@ -204,7 +204,7 @@ export function AdminAiProvidersPage() {
               <span className={`h-3 w-3 rounded-full ${activeKeysCount > 0 ? 'bg-success animate-pulse' : 'bg-warning'}`} />
               <span className="font-sans tabular-nums text-xl font-bold text-heading">
                 {activeKeysCount > 0
-                  ? (language === 'vi' ? `${activeKeysCount} / 8 khóa sẵn sàng` : `${activeKeysCount} / 8 keys ready`)
+                  ? (language === 'vi' ? `${activeKeysCount} / 8 API Key sẵn sàng` : `${activeKeysCount} / 8 keys ready`)
                   : (language === 'vi' ? 'Cần cấu hình ít nhất 1 key' : 'Configure at least 1 key')}
               </span>
             </div>
@@ -240,25 +240,25 @@ export function AdminAiProvidersPage() {
           </div>
         </section>
 
-        {/* Module 2: Bể Khóa API Xoay Vòng (Read-only Runtime Pool) */}
+        {/* Module 2: Quản Lý API Key Xoay Vòng (Runtime Key Pool) */}
         <section className="rounded-base border border-border-default bg-neutral-primary-soft shadow-xs overflow-hidden">
           <div className="border-b border-border-default p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <KeyRound size={16} className="text-fg-brand-strong" />
               <div>
                 <h3 className="text-sm font-bold text-heading">
-                  {language === 'vi' ? 'Bể khóa API xoay vòng' : "API key rotation pool"}
+                  {language === 'vi' ? 'Danh sách API Key xoay vòng' : "API Key Rotation Pool"}
                 </h3>
                 <p className="text-xs text-body-subtle">
                   {language === 'vi'
-                    ? 'Danh sách các biến môi trường và trạng thái khóa API trong rotation pool.'
+                    ? 'Danh sách API Key và trạng thái hoạt động trong cơ chế xoay vòng tải (Key Pool).'
                     : 'List of environment variables and API key statuses in the rotation pool.'}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Tag>
-                {activeKeysCount} / 8 {language === 'vi' ? 'vị trí đã nạp key' : 'slots active'}
+                {activeKeysCount} / 8 {language === 'vi' ? 'key đang hoạt động' : 'active keys'}
               </Tag>
             </div>
           </div>
@@ -269,7 +269,7 @@ export function AdminAiProvidersPage() {
                 <tr>
                   <th className="font-semibold text-body-subtle text-xs p-3">#</th>
                   <th className="font-semibold text-body-subtle text-xs p-3">{language === 'vi' ? 'Biến môi trường' : "Env variable"}</th>
-                  <th className="font-semibold text-body-subtle text-xs p-3">{language === 'vi' ? 'Vai trò trong Rotation Pool' : "Pool role"}</th>
+                  <th className="font-semibold text-body-subtle text-xs p-3">{language === 'vi' ? 'Vai trò điều phối tải' : "Pool role"}</th>
                   <th className="font-semibold text-body-subtle text-xs p-3">{language === 'vi' ? 'Trạng thái' : 'Status'}</th>
                   <th className="font-semibold text-body-subtle text-xs p-3 text-right">{language === 'vi' ? 'Thao tác' : 'Actions'}</th>
                 </tr>
@@ -295,7 +295,7 @@ export function AdminAiProvidersPage() {
                             event.preventDefault();
                             const value = keyEdit.value.trim();
                             if (value.length < 8) {
-                              setKeyError(language === 'vi' ? 'Khoá API quá ngắn.' : 'API key is too short.');
+                              setKeyError(language === 'vi' ? 'API Key quá ngắn.' : 'API key is too short.');
                               return;
                             }
                             setKeyError(null);
@@ -303,7 +303,7 @@ export function AdminAiProvidersPage() {
                           }}>
                           <input type="password" autoComplete="off" autoFocus value={keyEdit.value}
                             onChange={(event) => setKeyEdit({ slot: k.slot, value: event.target.value })}
-                            aria-label={language === 'vi' ? `Khoá API vị trí ${k.slot + 1}` : `API key for slot ${k.slot + 1}`}
+                            aria-label={language === 'vi' ? `API Key vị trí ${k.slot + 1}` : `API key for slot ${k.slot + 1}`}
                             placeholder="sk-..." className="form-input h-9 w-56 font-mono text-xs" />
                           <button type="submit" className="btn btn-brand h-9 px-3 text-xs">
                             <Save size={14} aria-hidden="true" />{language === 'vi' ? 'Lưu' : 'Save'}
@@ -319,7 +319,7 @@ export function AdminAiProvidersPage() {
                           </button>
                           {k.configured && activeKeysCount > 1 && (
                             <IconButton icon={Trash2} size="sm"
-                              label={language === 'vi' ? `Xoá khoá vị trí ${k.slot + 1}` : `Remove key in slot ${k.slot + 1}`}
+                              label={language === 'vi' ? `Xóa API Key vị trí ${k.slot + 1}` : `Remove key in slot ${k.slot + 1}`}
                               onClick={() => setKeyConfirm({ slot: k.slot, key: '' })} />
                           )}
                         </div>
@@ -467,19 +467,19 @@ export function AdminAiProvidersPage() {
         </section>
       </div>
 
-      {/* Confirm Dialog Thêm/Thay/Xoá khoá API */}
+      {/* Confirm Dialog Thêm/Thay/Xoá API Key */}
       <ConfirmDialog
         open={keyConfirm !== null}
         variant={keyConfirm?.key === '' ? 'danger' : 'brand'}
         title={keyConfirm?.key === ''
-          ? (language === 'vi' ? 'Xoá khoá API này?' : 'Remove this API key?')
-          : (language === 'vi' ? 'Lưu khoá API?' : 'Save API key?')}
+          ? (language === 'vi' ? 'Xóa API Key này?' : 'Remove this API key?')
+          : (language === 'vi' ? 'Lưu API Key?' : 'Save API key?')}
         description={keyConfirm?.key === ''
-          ? (language === 'vi' ? 'Các lần gọi AI tiếp theo sẽ không dùng khoá này nữa.' : 'Next AI calls will stop using this key.')
+          ? (language === 'vi' ? 'Các lần gọi AI tiếp theo sẽ không dùng API Key này nữa.' : 'Next AI calls will stop using this key.')
           : (language === 'vi'
-            ? 'Khoá được mã hoá và lưu vào cơ sở dữ liệu, dùng ngay cho lần gọi AI tiếp theo và giữ nguyên sau khi khởi động lại. Từ giờ danh sách khoá trên trang này là nguồn chính thay cho file .env.'
+            ? 'API Key được mã hoá và lưu vào cơ sở dữ liệu, dùng ngay cho lần gọi AI tiếp theo và giữ nguyên sau khi khởi động lại. Từ giờ danh sách key trên trang này là nguồn chính thay cho file .env.'
             : 'The key is encrypted and stored in the database, used from the next AI call and kept across restarts. From now on this list replaces the keys in .env.')}
-        confirmLabel={keyConfirm?.key === '' ? (language === 'vi' ? 'Xoá khoá' : 'Remove') : (language === 'vi' ? 'Lưu khoá' : 'Save key')}
+        confirmLabel={keyConfirm?.key === '' ? (language === 'vi' ? 'Xóa Key' : 'Remove') : (language === 'vi' ? 'Lưu Key' : 'Save key')}
         cancelLabel={language === 'vi' ? 'Huỷ' : 'Cancel'}
         pending={mutations.updateKeys.isPending}
         onCancel={() => setKeyConfirm(null)}

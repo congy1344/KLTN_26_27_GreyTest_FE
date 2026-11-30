@@ -16,7 +16,9 @@ const actions: ActivityAction[] = [
   'GENERATE_BUSINESS_RULE', 'REVIEW_BUSINESS_RULE', 'GENERATE_TEST_PLAN',
   'GENERATE_TEST_CASE', 'GENERATE_UNIT_TEST', 'COVERAGE_REFINEMENT',
   'LLM_CALL', 'USER_LOGIN', 'ADMIN_STATUS_CHANGE', 'ADMIN_ROLE_CHANGE',
-  'ADMIN_QUOTA_CHANGE', 'USER_UPGRADE_TIER', 'USER_CANCEL_TIER', 'ADMIN_TIER_CHANGE'
+  'ADMIN_QUOTA_CHANGE', 'USER_UPGRADE_TIER', 'USER_CANCEL_TIER', 'ADMIN_TIER_CHANGE',
+  'ADMIN_BREAK_GLASS_REQUESTED', 'ADMIN_BREAK_GLASS_GRANTED', 'ADMIN_BREAK_GLASS_REVOKED',
+  'PROJECT_ACCESS_DENIED'
 ];
 
 /** Nhật ký vận hành cô đọng, ưu tiên thông tin mà quản trị viên cần tra cứu. */
@@ -141,5 +143,5 @@ export function AdminActivityPage() {
 }
 
 function LogMetric({ icon: Icon, label, value }: { icon: typeof History; label: string; value: number }) {
-  return <div className="rounded-base border border-border-default bg-neutral-primary-soft p-4 shadow-sm"><div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-control bg-brand-softer text-fg-brand-strong"><Icon size={17} /></span><div><p className="text-xs text-body-subtle">{label}</p><p className="text-xl font-bold text-heading font-sans tabular-nums">{value}</p></div></div></div>;
+  return <div className="rounded-base border border-border-default bg-neutral-primary-soft p-4 shadow-sm"><div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-control bg-brand-softer text-fg-brand-strong"><Icon size={17} /></span><div><p className="text-xs text-body-subtle whitespace-nowrap">{label}</p><p className="text-xl font-bold text-heading font-sans tabular-nums">{value}</p></div></div></div>;
 }
