@@ -202,6 +202,8 @@ export function TestPlansPanel({ projectId, projectStatus, servicePath }: TestPl
     });
   }, [plans, rules, analysis, isPastPlans, addedPlanIds, modifiedPlanIds, affectedPlanIds, addedRuleIds, modifiedRuleIds, affectedRuleIds, methodDiffMap, getMethodDiff]);
 
+  const hasPendingPlans = Boolean(servicePath) && plans.some((plan) => plan.status === 'PENDING_REVIEW');
+
   return (
     <section className="animate-fade-in">
       <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
@@ -260,7 +262,7 @@ export function TestPlansPanel({ projectId, projectStatus, servicePath }: TestPl
           </div>
           <button
             className="btn btn-brand"
-            disabled={pending || plans.length === 0 || projectStatus !== 'PLAN_PENDING_REVIEW'}
+            disabled={pending || plans.length === 0 || (!hasPendingPlans && projectStatus !== 'PLAN_PENDING_REVIEW')}
             onClick={() => approveMutation.mutate(undefined, {
               onSuccess: () => navigate(projectWorkflowPath(projectId, 'test-cases', servicePath), {
                 state: { workflowNotice: t('Đã duyệt Test Plan. Chuyển sang bước Test Case.', 'Test Plans approved. Continue with Test Cases.') },

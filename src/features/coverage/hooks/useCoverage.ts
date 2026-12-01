@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchCoverageReport, fetchSandboxRun, startCoverageRefinement, startSandboxRun, uploadCoverage } from '../api/coverage-api';
+import { invalidateProjectStages } from '../../projects/utils/project-cache';
 
 // Ghi nhớ lượt chạy sandbox đã làm mới cache trên từng QueryClient để chuyển tab không bắn lại 5 lệnh invalidate.
 const refreshedSandboxRuns = new WeakMap<QueryClient, Map<number, string>>();
@@ -23,9 +24,8 @@ export function useUploadCoverage(projectId: number, servicePath?: string) {
     mutationFn: (file: File) => uploadCoverage(projectId, file, servicePath),
     onSuccess: (report) => {
       queryClient.setQueryData(coverageKey(projectId, servicePath), report);
-      // Upload đổi status project sang COVERAGE_ANALYZED → mở khóa tab Report
-      queryClient.invalidateQueries({ queryKey: ['project', projectId] });
-      queryClient.invalidateQueries({ queryKey: ['project-services', projectId] });
+      // Upload đổi status project sang COVERAGE_ANALYZED → mở khóa và cập nhật tab Report/Traceability
+      return invalidateProjectStages(queryClient, projectId, ['coverage']);
     },
   });
 }
@@ -35,13 +35,13 @@ export function useStartCoverageRefinement(projectId: number, servicePath?: stri
   return useMutation({
     mutationFn: () => startCoverageRefinement(projectId, servicePath),
     onSuccess: () => {
-      // Backend tự chạy sandbox sau khi lưu test bổ sung: đọc lại trạng thái để bắt đầu theo dõi lượt chạy đó.
-      queryClient.invalidateQueries({ queryKey: ['coverage-run', projectId] });
-      queryClient.invalidateQueries({ queryKey: ['test-cases', projectId] });
-      queryClient.invalidateQueries({ queryKey: ['unit-tests', projectId] });
-      queryClient.invalidateQueries({ queryKey: ['unit-test-files', projectId] });
-      queryClient.invalidateQueries({ queryKey: ['project', projectId] });
-      queryClient.invalidateQueries({ queryKey: ['project-services', projectId] });
+      // Backend tự chạy sandbox sau khi lưu test bổ sung: đọc lại trạng thái và quota ngay.
+      return invalidateProjectStages(
+        queryClient,
+        projectId,
+        ['coverage-run', 'coverage', 'test-cases', 'unit-tests', 'unit-test-files'],
+        { includeQuota: true },
+      );
     },
   });
 }
@@ -78,14 +78,18 @@ export function useSandboxRun(projectId: number, servicePath?: string) {
     if (seenByProject.get(projectId) === signature) return;
     seenByProject.set(projectId, signature);
 
-    // Lượt xác minh có thể sửa hoặc loại Unit Test, kể cả khi kết thúc FAILED.
+    // Lượt xác minh có thể sửa hoặc loại Unit Test (đổi cả traceability, report và quota AI), kể cả khi FAILED.
     queryClient.invalidateQueries({ queryKey: ['unit-tests', projectId] });
     queryClient.invalidateQueries({ queryKey: ['unit-test-files', projectId] });
+    queryClient.invalidateQueries({ queryKey: ['traceability', projectId] });
+    queryClient.invalidateQueries({ queryKey: ['report', projectId] });
+    queryClient.invalidateQueries({ queryKey: ['user', 'quota'] });
     // Chạy xong thì coverage và status project đã đổi ở backend.
     if (status !== 'SUCCEEDED' && status !== 'TESTS_FAILED') return;
     queryClient.invalidateQueries({ queryKey: ['coverage', projectId] });
     queryClient.invalidateQueries({ queryKey: ['project', projectId] });
     queryClient.invalidateQueries({ queryKey: ['project-services', projectId] });
+    queryClient.invalidateQueries({ queryKey: ['projects'] });
   }, [status, signature, projectId, queryClient]);
   return { state: state.data, start };
 }

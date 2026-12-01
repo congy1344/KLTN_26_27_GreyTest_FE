@@ -34,11 +34,19 @@ describe('useSandboxRun', () => {
   it('refreshes the Unit Test list even when verification fails, since it may have removed tests', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     client.setQueryData(['unit-tests', 7], []);
+    client.setQueryData(['traceability', 7, '.'], { rows: [], uncoveredRules: [] });
+    client.setQueryData(['report', 7, 'markdown', '.'], '# old');
+    client.setQueryData(['user', 'quota'], { used: 1, limit: 100 });
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
     fetchSandboxRun.mockResolvedValue({ status: 'FAILED', message: '', tests: 0, failed: 0, logTail: '' });
     const { unmount } = renderHook(() => useSandboxRun(7), { wrapper });
 
-    await waitFor(() => expect(client.getQueryState(['unit-tests', 7])?.isInvalidated).toBe(true));
+    await waitFor(() => {
+      expect(client.getQueryState(['unit-tests', 7])?.isInvalidated).toBe(true);
+      expect(client.getQueryState(['traceability', 7, '.'])?.isInvalidated).toBe(true);
+      expect(client.getQueryState(['report', 7, 'markdown', '.'])?.isInvalidated).toBe(true);
+      expect(client.getQueryState(['user', 'quota'])?.isInvalidated).toBe(true);
+    });
     unmount();
     client.clear();
   });

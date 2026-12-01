@@ -291,6 +291,13 @@ export function BusinessRulesPanel({ projectId, servicePath, methodDiffMap, affe
     else change();
   };
 
+  const clearStaleReviewForRule = (ruleId: number) => {
+    setDismissedSuggestionIds((current) => new Set(current).add(ruleId));
+    setReviewResult((current) => (current
+      ? { ...current, reviewedRules: current.reviewedRules.filter((item) => item.ruleId !== ruleId) }
+      : null));
+  };
+
   const handleSaveEdit = (rule: BusinessRule) => {
     if (!editDescription.trim()) return;
     if (editDescription.trim() === cleanAiText(rule.description).trim()) {
@@ -304,7 +311,7 @@ export function BusinessRulesPanel({ projectId, servicePath, methodDiffMap, affe
         onSuccess: () => {
           setEditingRuleId(null);
           setEditDescription('');
-          setDismissedSuggestionIds((current) => new Set(current).add(rule.id));
+          clearStaleReviewForRule(rule.id);
         },
       },
     ));
@@ -319,7 +326,7 @@ export function BusinessRulesPanel({ projectId, servicePath, methodDiffMap, affe
       rule.id,
       {
         onSuccess: () => {
-          setDismissedSuggestionIds((current) => new Set(current).add(rule.id));
+          clearStaleReviewForRule(rule.id);
         },
       },
     ));
@@ -355,7 +362,7 @@ export function BusinessRulesPanel({ projectId, servicePath, methodDiffMap, affe
     const isAdded = !impactData.changesSeen && (addedRuleIds.has(rule.id) || diffType === 'ADDED');
     const isDeleted = deletedRuleIds.has(rule.id) || diffType === 'DELETED';
     const sourceChanged = !impactData.changesSeen && (modifiedRuleIds.has(rule.id) || effectiveAffectedRuleIds.has(rule.id) || diffType === 'MODIFIED');
-    const isModified = !impactData.changesSeen && !isAdded && !isDeleted && (
+    const isModified = !isAdded && !isDeleted && (
       sourceChanged || (!isPastRules && rule.isModified)
     );
 
@@ -783,7 +790,7 @@ export function BusinessRulesPanel({ projectId, servicePath, methodDiffMap, affe
           if (!ruleToDelete) return;
           const ruleId = ruleToDelete.id;
           setRuleToDelete(null);
-          deleteMutation.mutate(ruleId);
+          deleteMutation.mutate(ruleId, { onSuccess: () => clearStaleReviewForRule(ruleId) });
         }}
       />
     </section>

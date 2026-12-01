@@ -8,12 +8,14 @@ import type { GenerationProgress, GenerationProgressStage } from '../types/gener
 import { useGenerationProgress } from './useGenerationProgress';
 
 const mocks = vi.hoisted(() => ({
+  cancelProgress: vi.fn(),
   fetchProgress: vi.fn(),
   pauseProgress: vi.fn(),
   pauseOnUnload: vi.fn(),
 }));
 
 vi.mock('../api/generation-progress-api', () => ({
+  cancelGenerationProgress: mocks.cancelProgress,
   fetchGenerationProgress: mocks.fetchProgress,
   pauseGenerationProgress: mocks.pauseProgress,
   pauseGenerationOnUnload: mocks.pauseOnUnload,
@@ -382,6 +384,74 @@ describe('useGenerationProgress', () => {
     expect(invalidate).not.toHaveBeenCalled();
 
     phase = 'new-done';
+    rerender({ active: false });
+    await act(async () => { await result.current.refetch(); });
+    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(1));
+    unmount();
+  });
+
+  it('invalidates saved artifacts and report/projects caches when an active run settles into PAUSED', async () => {
+    let paused = false;
+    mocks.fetchProgress.mockImplementation((_projectId: number, stage: GenerationProgressStage) => {
+      if (stage !== 'TEST_CASE') return Promise.resolve(idle(stage));
+      return Promise.resolve(paused
+        ? { ...running, status: 'PAUSED' as const, busy: false, logs: [...running.logs, { timestamp: '2026-08-14T12:00:05Z', message: 'Đã tạm dừng.' }] }
+        : running);
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(['test-cases', 7, '.'], []);
+    client.setQueryData(['report', 7, 'markdown', '.'], '# old');
+    client.setQueryData(['projects'], []);
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+
+    const { result, unmount } = renderHook(() => useGenerationProgress(7, 'TEST_CASE', false), { wrapper });
+    await waitFor(() => expect(result.current.data?.status).toBe('RUNNING'));
+
+    paused = true;
+    await act(async () => { await result.current.refetch(); });
+
+    await waitFor(() => expect(result.current.data?.status).toBe('PAUSED'));
+    await waitFor(() => {
+      expect(client.getQueryState(['test-cases', 7, '.'])?.isInvalidated).toBe(true);
+      expect(client.getQueryState(['report', 7, 'markdown', '.'])?.isInvalidated).toBe(true);
+      expect(client.getQueryState(['projects'])?.isInvalidated).toBe(true);
+    });
+    unmount();
+  });
+
+  it('ignores stale pre-resume PAUSED snapshot and still invalidates when resumed run finishes', async () => {
+    const pausedSnapshot: GenerationProgress = {
+      ...running,
+      status: 'PAUSED',
+      busy: false,
+      logs: [...running.logs, { timestamp: '2026-08-14T12:00:05Z', message: 'Đã tạm dừng.' }],
+    };
+    let phase: 'paused' | 'done' = 'paused';
+    mocks.fetchProgress.mockImplementation((_projectId: number, stage: GenerationProgressStage) => {
+      if (stage !== 'TEST_CASE') return Promise.resolve(idle(stage));
+      return Promise.resolve(phase === 'paused' ? pausedSnapshot : completed);
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+
+    const { result, rerender, unmount } = renderHook(
+      ({ active }) => useGenerationProgress(7, 'TEST_CASE', active),
+      { initialProps: { active: false }, wrapper },
+    );
+    await waitFor(() => expect(result.current.data?.status).toBe('PAUSED'));
+    expect(invalidate).not.toHaveBeenCalled();
+
+    // Bấm Tiếp tục sinh: poll đầu tiên vẫn trả về bản PAUSED cũ trước khi backend kịp đổi sang RUNNING/COMPLETED
+    rerender({ active: true });
+    await waitFor(() => expect(result.current.data?.status).toBe('PAUSED'));
+    expect(invalidate).not.toHaveBeenCalled();
+
+    phase = 'done';
     rerender({ active: false });
     await act(async () => { await result.current.refetch(); });
     await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(1));

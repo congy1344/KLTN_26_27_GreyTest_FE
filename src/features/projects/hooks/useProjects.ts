@@ -81,8 +81,11 @@ export function useAnalyzeProject() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: analyzeProject,
-    // Re-analyze xóa toàn bộ BR/Plan/Case/Unit Test/coverage → làm mới mọi cache
-    onSuccess: () => queryClient.invalidateQueries(),
+    // Re-analyze xóa toàn bộ BR/Plan/Case/Unit Test/coverage → ghi kết quả mới rồi làm mới mọi cache
+    onSuccess: (result, projectId) => {
+      queryClient.setQueryData(['analysis', projectId], result);
+      return queryClient.invalidateQueries();
+    },
   });
 }
 

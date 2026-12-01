@@ -21,6 +21,7 @@ import { useLanguage } from '../../../shared/i18n/language';
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog';
 import { ProjectServiceSelector } from '../components/ProjectServiceSelector';
 import { useProjectServiceScope } from '../hooks/useProjectServiceScope';
+import { invalidateProjectSourceUpdate } from '../utils/project-cache';
 
 export function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -265,15 +266,9 @@ export function ProjectDetailPage() {
         isOpen={showSourceUpdateModal}
         onClose={() => setShowSourceUpdateModal(false)}
         onApplied={() => {
-          queryClient.invalidateQueries({ queryKey: ['project', projectId] });
-          queryClient.invalidateQueries({ queryKey: ['source-updates', projectId] });
-          queryClient.invalidateQueries({ queryKey: ['analysis', projectId] });
-          queryClient.invalidateQueries({ queryKey: ['business-rules', projectId] });
-          queryClient.invalidateQueries({ queryKey: ['test-plans', projectId] });
-          queryClient.invalidateQueries({ queryKey: ['test-cases', projectId] });
-          queryClient.invalidateQueries({ queryKey: ['unit-tests', projectId] });
-          queryClient.invalidateQueries({ queryKey: ['unit-test-files', projectId] });
-          queryClient.invalidateQueries({ queryKey: ['project-services', projectId] });
+          // Xóa kết quả analyzeMutation cũ đang ghim trên state để hiển thị ngay analysis của source mới.
+          analyzeMutation.reset();
+          void invalidateProjectSourceUpdate(queryClient, projectId);
         }}
       />
       <ConfirmDialog

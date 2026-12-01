@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { approveTestCases, createTestCase, deleteTestCase, fetchTestCases, generateTestCases, updateTestCase } from '../api/test-case-api';
 import type { CreateTestCaseInput, UpdateTestCaseInput } from '../types';
+import { invalidateProjectStages, removeCachedById, replaceCachedById } from '../../projects/utils/project-cache';
 
 const key = (projectId: number, servicePath?: string) => ['test-cases', projectId, servicePath ?? 'auto'];
+const CASE_DOWNSTREAM_STAGES = ['test-cases', 'unit-tests', 'unit-test-files'] as const;
 
 export function useTestCases(projectId: number, servicePath?: string) {
   return useQuery({
@@ -46,25 +48,16 @@ export function useApproveTestCases(projectId: number, servicePath?: string) {
         return { ...old, status: 'CASE_APPROVED' };
       });
       // Chờ cả trạng thái service làm mới xong: trang Unit Test đọc trạng thái service, nếu còn "chờ duyệt" sẽ đẩy ngược về Test Case.
-      return Promise.all([
-        client.invalidateQueries({ queryKey: ['project-services', projectId] }),
-        client.invalidateQueries({ queryKey: ['project', projectId] }),
-      ]);
+      return invalidateProjectStages(client, projectId, CASE_DOWNSTREAM_STAGES);
     },
   });
-}
-
-function invalidate(client: ReturnType<typeof useQueryClient>, projectId: number, servicePath?: string) {
-  client.invalidateQueries({ queryKey: key(projectId, servicePath) });
-  client.invalidateQueries({ queryKey: ['project', projectId] });
-  client.invalidateQueries({ queryKey: ['project-services', projectId] });
 }
 
 export function useCreateTestCase(projectId: number, servicePath?: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateTestCaseInput) => createTestCase(projectId, input, servicePath),
-    onSuccess: () => invalidate(client, projectId, servicePath),
+    onSuccess: () => invalidateProjectStages(client, projectId, ['test-cases']),
   });
 }
 
@@ -72,15 +65,22 @@ export function useUpdateTestCase(projectId: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ caseId, input }: { caseId: number; input: UpdateTestCaseInput }) => updateTestCase(caseId, input),
-    onSuccess: () => invalidate(client, projectId),
+    onSuccess: (updated) => {
+      replaceCachedById(client, ['test-cases', projectId], updated);
+      // Sửa case đổi status sang PENDING_REVIEW nên danh sách Unit Test đã duyệt, traceability và report cũng đổi theo.
+      return invalidateProjectStages(client, projectId, CASE_DOWNSTREAM_STAGES);
+    },
   });
 }
 
-export function useDeleteTestCase(_projectId: number) {
+export function useDeleteTestCase(projectId: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (caseId: number) => deleteTestCase(caseId),
-    // Xóa case cascade xóa unit test → làm mới mọi cache
-    onSuccess: () => client.invalidateQueries(),
+    // Xóa case cascade xóa unit test → cập nhật tức thì rồi làm mới mọi cache
+    onSuccess: (_data, caseId) => {
+      removeCachedById(client, ['test-cases', projectId], caseId);
+      return client.invalidateQueries();
+    },
   });
 }

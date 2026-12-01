@@ -8,20 +8,18 @@ import {
   updateTestPlan,
 } from '../api/test-plan-api';
 import type { CreateTestPlanInput } from '../types';
+import { invalidateProjectStages, removeCachedById, replaceCachedById } from '../../projects/utils/project-cache';
 
 function plansKey(projectId: number, servicePath?: string) {
   return ['test-plans', projectId, servicePath ?? 'auto'];
 }
 
-function invalidateProject(queryClient: ReturnType<typeof useQueryClient>, projectId: number, servicePath?: string) {
-  return Promise.all([
-    queryClient.invalidateQueries({
-      queryKey: servicePath ? plansKey(projectId, servicePath) : ['test-plans', projectId],
-    }),
-    queryClient.invalidateQueries({ queryKey: ['project', projectId] }),
-    queryClient.invalidateQueries({ queryKey: ['project-services', projectId] }),
-  ]);
-}
+const PLAN_DOWNSTREAM_STAGES = [
+  'test-plans',
+  'test-cases',
+  'unit-tests',
+  'unit-test-files',
+] as const;
 
 export function useTestPlans(projectId: number, servicePath?: string) {
   return useQuery({
@@ -36,7 +34,7 @@ export function useCreateTestPlan(projectId: number, servicePath?: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateTestPlanInput) => createTestPlan(projectId, input, servicePath),
-    onSuccess: () => invalidateProject(queryClient, projectId, servicePath),
+    onSuccess: () => invalidateProjectStages(queryClient, projectId, ['test-plans']),
   });
 }
 
@@ -54,7 +52,10 @@ export function useApproveTestPlans(projectId: number, servicePath?: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => approveTestPlans(projectId, servicePath),
-    onSuccess: () => invalidateProject(queryClient, projectId, servicePath),
+    onSuccess: (approved) => {
+      queryClient.setQueryData(plansKey(projectId, servicePath), approved);
+      return invalidateProjectStages(queryClient, projectId, PLAN_DOWNSTREAM_STAGES);
+    },
   });
 }
 
@@ -62,15 +63,21 @@ export function useUpdateTestPlan(projectId: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ planId, input }: { planId: number; input: CreateTestPlanInput }) => updateTestPlan(planId, input),
-    onSuccess: () => invalidateProject(queryClient, projectId),
+    onSuccess: (updated) => {
+      replaceCachedById(queryClient, ['test-plans', projectId], updated);
+      return invalidateProjectStages(queryClient, projectId, PLAN_DOWNSTREAM_STAGES);
+    },
   });
 }
 
-export function useDeleteTestPlan(_projectId: number) {
+export function useDeleteTestPlan(projectId: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (planId: number) => deleteTestPlan(planId),
-    // Xóa plan cascade xóa case/unit test → làm mới mọi cache
-    onSuccess: () => queryClient.invalidateQueries(),
+    // Xóa plan cascade xóa case/unit test → cập nhật tức thì rồi làm mới mọi cache
+    onSuccess: (_data, planId) => {
+      removeCachedById(queryClient, ['test-plans', projectId], planId);
+      return queryClient.invalidateQueries();
+    },
   });
 }

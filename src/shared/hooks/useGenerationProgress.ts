@@ -13,6 +13,7 @@ const NO_PROGRESS_GRACE_MS = 1_500;
 const ALL_STAGES: GenerationProgressStage[] = ['BUSINESS_RULE', 'TEST_PLAN', 'TEST_CASE', 'UNIT_TEST'];
 const GENERATION_AFFECTED_KEYS = new Set([
   'project',
+  'projects',
   'project-services',
   'business-rules',
   'test-plans',
@@ -22,6 +23,7 @@ const GENERATION_AFFECTED_KEYS = new Set([
   'coverage',
   'coverage-run',
   'traceability',
+  'report',
   'user',
 ]);
 
@@ -35,6 +37,19 @@ function getClientProgressState(queryClient: QueryClient): ClientProgressState {
     progressStateByClient.set(queryClient, state);
   }
   return state;
+}
+
+function completionIdOf(projectId: number, progress: GenerationProgress) {
+  const lastLog = progress.logs[progress.logs.length - 1];
+  return `${projectId}:${progress.stage}:${progress.status}:${lastLog?.timestamp ?? 'terminal'}`;
+}
+
+function isSettledStatus(progress?: GenerationProgress) {
+  if (!progress) return false;
+  return progress.status === 'COMPLETED'
+    || progress.status === 'PARTIAL'
+    || progress.status === 'FAILED'
+    || (progress.status === 'PAUSED' && !progress.busy);
 }
 
 function markStageActive(state: ClientProgressState, projectId: number, stage: GenerationProgressStage) {
@@ -62,7 +77,7 @@ export function useGenerationProgress(
   const queryKey = ['generation-progress', projectId, stage] as const;
 
   if (active && projectId > 0) {
-    markStageActive(clientState, projectId, stage);
+    clientState.activeStages.add(`${projectId}:${stage}`);
   }
 
   // Tự động tạm dừng tác vụ ở batch hiện tại khi người dùng đóng tab hoặc thoát trang
@@ -84,12 +99,16 @@ export function useGenerationProgress(
 
   useEffect(() => {
     if (active && !wasActive.current) {
+      const prior = queryClient.getQueryData<GenerationProgress>(queryKey);
+      if (projectId > 0 && isSettledStatus(prior)) {
+        clientState.refreshedCompletions.add(completionIdOf(projectId, prior!));
+      }
       queryClient.removeQueries({ queryKey, exact: true });
       trackedProjectStage.current = null;
       setTracking(true);
     }
     wasActive.current = active;
-  }, [active, projectId, queryClient, queryKey, stage]);
+  }, [active, clientState, projectId, queryClient, queryKey, stage]);
 
   // Theo dõi các stage còn lại để khi chuyển stage hoặc Sinh Tất Cả, UI cập nhật tức thì.
   const siblingQueries = useQueries({
@@ -157,12 +176,11 @@ export function useGenerationProgress(
   const projectRunning = isActiveStatus(projectProgress?.status, projectProgress?.busy);
 
   useEffect(() => {
-    const status = projectProgress?.status ?? currentStageData?.status;
-    const terminal = status === 'COMPLETED' || status === 'PARTIAL' || status === 'FAILED';
-    if (!tracking || active || !terminal) return undefined;
+    const target = projectProgress ?? currentStageData;
+    if (!tracking || active || !isSettledStatus(target)) return undefined;
     const timer = window.setTimeout(() => setTracking(false), TERMINAL_DISPLAY_MS);
     return () => window.clearTimeout(timer);
-  }, [active, currentStageData?.status, projectProgress?.status, tracking]);
+  }, [active, currentStageData, projectProgress, tracking]);
 
   useEffect(() => {
     const status = projectProgress?.status ?? currentStageData?.status;
@@ -177,16 +195,15 @@ export function useGenerationProgress(
     const state = getClientProgressState(queryClient);
     let shouldInvalidate = false;
 
-    // Xét mọi bước vừa kết thúc mà phiên hiện tại từng chứng kiến đang chạy (kể cả khi đổi tab/servicePath).
+    // Xét mọi bước vừa kết thúc hoặc vừa dừng hẳn (PAUSED không còn busy) mà phiên hiện tại từng chứng kiến đang chạy.
     for (const progress of allProgress) {
-      if (progress.status !== 'COMPLETED' && progress.status !== 'PARTIAL' && progress.status !== 'FAILED') continue;
+      if (!isSettledStatus(progress)) continue;
       const stageKey = `${projectId}:${progress.stage}`;
       if (!state.activeStages.has(stageKey)) continue;
-      state.activeStages.delete(stageKey);
 
-      const lastLog = progress.logs[progress.logs.length - 1];
-      const completionId = `${stageKey}:${progress.status}:${lastLog?.timestamp ?? 'terminal'}`;
+      const completionId = completionIdOf(projectId, progress);
       if (state.refreshedCompletions.has(completionId)) continue;
+      state.activeStages.delete(stageKey);
       state.refreshedCompletions.add(completionId);
       shouldInvalidate = true;
 
@@ -224,6 +241,9 @@ export function useGenerationProgress(
     const targetStage = currentlyActive?.stage ?? trackedProjectStage.current ?? stage;
     const updated = await cancelGenerationProgress(projectId, targetStage);
     queryClient.setQueryData(['generation-progress', projectId, targetStage], updated);
+    void queryClient.invalidateQueries({
+      predicate: (cachedQuery) => GENERATION_AFFECTED_KEYS.has(String(cachedQuery.queryKey[0])),
+    });
     return updated;
   };
 

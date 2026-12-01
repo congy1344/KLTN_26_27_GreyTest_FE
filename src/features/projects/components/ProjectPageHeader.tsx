@@ -7,6 +7,7 @@ import { StatusBadge } from './StatusBadge';
 import { InlineAlert } from '../../../shared/components/InlineAlert';
 import { useLanguage } from '../../../shared/i18n/language';
 import { SourceUpdateModal } from './SourceUpdateModal';
+import { invalidateProjectSourceUpdate } from '../utils/project-cache';
 
 interface ProjectPageHeaderProps {
   project: Project;
@@ -136,18 +137,7 @@ export function ProjectPageHeader({
           onClose={() => setShowSourceUpdateModal(false)}
           onApplied={() => {
             if (queryClient) {
-              queryClient.invalidateQueries({ queryKey: ['project', project.id] });
-              queryClient.invalidateQueries({ queryKey: ['project-services', project.id] });
-              queryClient.invalidateQueries({ queryKey: ['source-updates', project.id] });
-              queryClient.invalidateQueries({ queryKey: ['analysis', project.id] });
-              queryClient.invalidateQueries({ queryKey: ['business-rules', project.id] });
-              queryClient.invalidateQueries({ queryKey: ['test-plans', project.id] });
-              queryClient.invalidateQueries({ queryKey: ['test-cases', project.id] });
-              queryClient.invalidateQueries({ queryKey: ['unit-tests', project.id] });
-              queryClient.invalidateQueries({ queryKey: ['unit-test-files', project.id] });
-              queryClient.invalidateQueries({ queryKey: ['coverage', project.id] });
-              queryClient.invalidateQueries({ queryKey: ['traceability', project.id] });
-              queryClient.invalidateQueries({ queryKey: ['report', project.id] });
+              void invalidateProjectSourceUpdate(queryClient, project.id);
             }
           }}
         />

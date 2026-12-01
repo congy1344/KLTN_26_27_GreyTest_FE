@@ -471,6 +471,7 @@ describe('BusinessRulesPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
 
     expect(screen.queryByRole('button', { name: 'Dùng gợi ý AI' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Can noi ro dieu kien/)).not.toBeInTheDocument();
   });
 
   it('shows persisted source mismatch after remount without requiring a suggestion decision', () => {
