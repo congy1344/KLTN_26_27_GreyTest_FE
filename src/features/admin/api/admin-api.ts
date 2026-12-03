@@ -7,6 +7,7 @@ import type {
   ServerTelemetry, WafStatus,
   TrafficOverview, TrafficTimeseries, EndpointAnalytics, TrafficAlert, ServerRequestLog, RateLimitConfigUpdate, MonitoringWindow,
   BreakGlassGrant, BreakGlassRequestPayload,
+  AdminInvoice, AdminInvoiceOverview,
 } from '../types';
 
 export async function fetchAdminUsers(filters: UserFilters): Promise<PageResult<AdminUser>> {
@@ -235,4 +236,12 @@ export async function approveBreakGlass(grantId: number): Promise<BreakGlassGran
 
 export async function revokeBreakGlass(grantId: number): Promise<void> {
   await apiClient.post(`/admin/break-glass/${grantId}/revoke`);
+}
+
+export async function fetchAdminInvoices(status?: string, tier?: string, search?: string): Promise<AdminInvoice[]> {
+  return (await apiClient.get('/admin/invoices', { params: { status, tier, search } })).data;
+}
+
+export async function fetchAdminInvoiceStats(): Promise<AdminInvoiceOverview> {
+  return (await apiClient.get('/admin/invoices/stats')).data;
 }

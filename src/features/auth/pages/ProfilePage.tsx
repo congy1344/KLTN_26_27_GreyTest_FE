@@ -179,7 +179,6 @@ export function ProfilePage() {
   const tier = user?.tier ?? quota?.tier ?? 'FREE';
   const isPro = tier === 'PRO';
   const isPlus = tier === 'PLUS';
-  const isWeekly = isPro || isPlus;
 
   const unlimited = quota?.limit === null;
   const quotaLimit = quota?.limit ?? (isPro ? 300 : isPlus ? 200 : 100);
@@ -209,6 +208,23 @@ export function ProfilePage() {
   const freePkg = publicPackages?.find((p) => p.code.toUpperCase() === 'FREE');
   const plusPkg = publicPackages?.find((p) => p.code.toUpperCase() === 'PLUS');
   const proPkg = publicPackages?.find((p) => p.code.toUpperCase() === 'PRO');
+
+  const formatCycleText = (cycle?: string) => {
+    const c = (cycle || 'MONTHLY').toUpperCase();
+    if (c === 'WEEKLY') return t('tuần', 'week');
+    if (c === 'YEARLY') return t('năm', 'year');
+    return t('tháng', 'month');
+  };
+
+  // Lấy tiêu đề hạn mức theo chu kỳ reset thực tế của gói hiện tại (mặc định MONTHLY).
+  const currentPkg = isPro ? proPkg : isPlus ? plusPkg : freePkg;
+  const currentResetCycle = (currentPkg?.resetCycle || currentPkg?.cycle || 'MONTHLY').toUpperCase();
+  const quotaHeadingText =
+    currentResetCycle === 'DAILY'
+      ? t('Hạn mức gọi AI hôm nay', 'Daily AI quota')
+      : currentResetCycle === 'WEEKLY'
+      ? t('Hạn mức gọi AI tuần này', 'Weekly AI quota')
+      : t('Hạn mức gọi AI tháng này', 'Monthly AI quota');
 
   const isFreePaused = hasPackages && !freePkg;
   const isPlusPaused = hasPackages && !plusPkg;
@@ -685,7 +701,7 @@ export function ProfilePage() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-base font-semibold text-heading font-display">
-                {isWeekly ? t('Hạn mức gọi AI tuần này', 'Weekly AI quota') : t('Hạn mức gọi AI tháng này', 'Monthly AI quota')}
+                {quotaHeadingText}
               </h2>
             </div>
             {quota && (
@@ -697,20 +713,28 @@ export function ProfilePage() {
                     <strong className="font-semibold text-heading">
                       {isCurrentFree
                         ? t('Vĩnh viễn (Miễn phí)', 'Permanent (Free)')
-                        : t('Duy trì liên tục (đến khi hủy gói)', 'Active until canceled')}
+                        : t('Theo chu kỳ đăng ký (cần gia hạn khi hết hạn)', 'Fixed term (renewal required on expiry)')}
                     </strong>
                   </span>
                   {formattedPeriodStart && (
                     <span className="flex items-center gap-1">
                       <Calendar size={13} className="text-body-subtle shrink-0" />
-                      <span>{t('Bắt đầu chu kỳ:', 'Cycle started:')}</span>
+                      <span>
+                        {isCurrentFree
+                          ? t('Bắt đầu chu kỳ:', 'Cycle started:')
+                          : t('Ngày đăng ký:', 'Subscribed on:')}
+                      </span>
                       <strong className="font-semibold text-heading">{formattedPeriodStart}</strong>
                     </span>
                   )}
                   {formattedResetDate && (
                     <span className="flex items-center gap-1">
                       <Clock size={13} className="text-fg-brand shrink-0" />
-                      <span>{t('Tự động hồi phục lượt AI:', 'Quota resets on:')}</span>
+                      <span>
+                        {isCurrentFree
+                          ? t('Làm mới hạn mức:', 'Quota resets on:')
+                          : t('Ngày hết hạn:', 'Expires on:')}
+                      </span>
                       <strong className="font-semibold text-heading">{formattedResetDate}</strong>
                     </span>
                   )}
@@ -792,7 +816,7 @@ export function ProfilePage() {
                   <Tag>{t('Gói miễn phí (FREE)', 'Free Tier')}</Tag>
                   <div className="mt-2 flex items-baseline gap-1">
                     <span className="text-[22px] font-semibold text-heading">0đ</span>
-                    <span className="text-xs text-body-subtle">/{t('tháng', 'month')}</span>
+                    <span className="text-xs text-body-subtle">/{formatCycleText(freePkg?.cycle)}</span>
                   </div>
                   {isFreePaused && isCurrentFree && (
                     <Tag variant="status" tone="warning" icon={Clock} className="mt-2">
@@ -850,7 +874,7 @@ export function ProfilePage() {
                   <Tag>{t('Gói tiêu chuẩn (PLUS)', 'Standard (PLUS)')}</Tag>
                   <div className="mt-2 flex items-baseline gap-1">
                     <span className="text-[22px] font-semibold text-heading">{plusPkg ? plusPkg.price.toLocaleString('vi-VN') + 'đ' : '—'}</span>
-                    <span className="text-xs text-body-subtle">/{t('tuần', 'week')}</span>
+                    <span className="text-xs text-body-subtle">/{formatCycleText(plusPkg?.cycle ?? 'MONTHLY')}</span>
                   </div>
                   {isPlusPaused && isCurrentPlus && (
                     <Tag variant="status" tone="warning" icon={Clock} className="mt-2">
@@ -914,7 +938,7 @@ export function ProfilePage() {
                   <Tag>{t('Gói chuyên nghiệp (PRO)', 'Professional (PRO)')}</Tag>
                   <div className="mt-2 flex items-baseline gap-1">
                     <span className="text-[22px] font-semibold text-heading">{proPkg ? proPkg.price.toLocaleString('vi-VN') + 'đ' : '—'}</span>
-                    <span className="text-xs text-body-subtle">/{t('tuần', 'week')}</span>
+                    <span className="text-xs text-body-subtle">/{formatCycleText(proPkg?.cycle ?? 'MONTHLY')}</span>
                   </div>
                   {isProPaused && isCurrentPro && (
                     <Tag variant="status" tone="warning" icon={Clock} className="mt-2">

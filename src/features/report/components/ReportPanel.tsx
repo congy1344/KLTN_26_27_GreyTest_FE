@@ -156,16 +156,12 @@ interface SectionCardProps {
   section: ParsedMarkdownSection;
   isOpen: boolean;
   onToggle: (id: string) => void;
-  collapseLabel: string;
-  expandLabel: string;
 }
 
 const SectionCard = memo(function SectionCard({
   section,
   isOpen,
   onToggle,
-  collapseLabel,
-  expandLabel,
 }: SectionCardProps) {
   const { t } = useLanguage();
   // Chỉ render Markdown khi mục được mở ít nhất một lần, và sau đó giữ trong DOM để toggle bằng CSS (0ms)
@@ -205,10 +201,7 @@ const SectionCard = memo(function SectionCard({
             </Tag>
           )}
         </div>
-        <div className="flex items-center gap-2 text-body-subtle">
-          <span className="hidden text-xs font-medium sm:inline">
-            {isOpen ? collapseLabel : expandLabel}
-          </span>
+        <div className="flex items-center text-body-subtle">
           <ChevronDown
             size={16}
             className={`transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
@@ -312,9 +305,6 @@ export function ReportPanel({ projectId, servicePath }: { projectId: number; ser
     anchor.click();
     URL.revokeObjectURL(url);
   };
-
-  const collapseLabel = t('Thu gọn', 'Collapse');
-  const expandLabel = t('Mở rộng', 'Expand');
 
   return (
     <section className="mt-8 animate-fade-in">
@@ -444,8 +434,6 @@ export function ReportPanel({ projectId, servicePath }: { projectId: number; ser
                         section={section}
                         isOpen={openSections.has(section.id)}
                         onToggle={toggleSection}
-                        collapseLabel={collapseLabel}
-                        expandLabel={expandLabel}
                       />
                     ))}
                   </div>

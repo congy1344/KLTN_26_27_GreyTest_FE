@@ -75,11 +75,11 @@ describe('TestCasesPanel', () => {
     mocks.plans[0].status = 'PENDING_REVIEW';
     render(<MemoryRouter><TestCasesPanel projectId={105} projectStatus="PLAN_PENDING_REVIEW" /></MemoryRouter>);
 
-    expect(screen.getByRole('button', { name: 'AI sinh Case' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'AI sinh Test Case' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Thêm Test Case thủ công' }));
     expect(screen.getByLabelText('Chọn Test Plan')).toBeDisabled();
     expect(screen.getByText('Hãy duyệt Test Plan trước khi sinh Test Case.')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'AI sinh Case' }));
+    fireEvent.click(screen.getByRole('button', { name: 'AI sinh Test Case' }));
     expect(mocks.generate).not.toHaveBeenCalled();
   });
 
@@ -88,7 +88,7 @@ describe('TestCasesPanel', () => {
     mocks.casesData = [sampleCase(1)];
     render(<MemoryRouter><TestCasesPanel projectId={105} projectStatus="PLAN_APPROVED" /></MemoryRouter>);
 
-    expect(screen.getByRole('button', { name: 'AI sinh Case' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'AI sinh Test Case' })).toBeEnabled();
     expect(screen.queryByRole('option', { name: /TP-002/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Tiếp tục sinh/ })).not.toBeInTheDocument();
   });
@@ -138,7 +138,7 @@ describe('TestCasesPanel', () => {
 
   it('calls backend mutations instead of creating local fake cases', () => {
     render(<MemoryRouter><TestCasesPanel projectId={105} projectStatus="PLAN_APPROVED" /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: 'AI sinh Case' }));
+    fireEvent.click(screen.getByRole('button', { name: 'AI sinh Test Case' }));
     expect(mocks.generate).toHaveBeenCalledOnce();
     expect(screen.getByText(/Chọn Test Plan đã duyệt để sinh, kiểm tra và duyệt Test Case/)).toBeInTheDocument();
     expect(screen.getByText(/Test Plan đã duyệt:/)).toBeVisible();
@@ -156,7 +156,7 @@ describe('TestCasesPanel', () => {
     expect(screen.getAllByText('UserService.createUser')).not.toHaveLength(0);
     expect(screen.getAllByText('IF-1-TRUE')).not.toHaveLength(0);
     expect(screen.getAllByText('điều kiện đúng')).not.toHaveLength(0);
-    expect(screen.getByRole('button', { name: 'AI sinh Case' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'AI sinh Test Case' })).toBeInTheDocument();
     expect(screen.queryByText('Test Plan cần cập nhật Test Case')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Sinh lại Case/ })).not.toBeInTheDocument();
   });

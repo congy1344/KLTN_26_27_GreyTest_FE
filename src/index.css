@@ -765,8 +765,9 @@ dialog[open] { animation: gt-pop 200ms var(--ease-out-soft) both; }
 /* Chỉ trang giới thiệu cuộn mượt khi bấm neo; tắt khi người dùng giảm chuyển động (rule ở precision-lab.css). */
 html:has(.landing-nav) { scroll-behavior: smooth; }
 .landing-nav { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--neutral-primary-soft) 92%, transparent); backdrop-filter: saturate(1.4) blur(10px); box-shadow: 0 1px 0 var(--border-default-subtle); }
-.landing-link { color: var(--body); text-decoration: none; transition: color 160ms var(--ease-out-soft); }
+.landing-link { padding: 6px 10px; border-radius: var(--radius-control); color: var(--body); text-decoration: none; transition: color 160ms var(--ease-out-soft), background-color 160ms var(--ease-out-soft); }
 .landing-link:hover { color: var(--heading); }
+.landing-link[aria-current='location'] { color: var(--fg-brand-strong); background: var(--brand-softer); font-weight: 600; }
 .landing-hero { position: relative; overflow: hidden; background: var(--band); color: var(--on-band); }
 .landing-hero-mark { position: absolute; right: -120px; bottom: -110px; width: 620px; height: 390px; pointer-events: none; opacity: 0.9; }
 .landing-title { margin: 0; font-family: var(--font-display); font-size: clamp(2.5rem, 5.5vw, 4.25rem); font-weight: 700; line-height: 1.02; letter-spacing: -0.035em; color: var(--on-band); text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
@@ -807,3 +808,42 @@ html:has(.landing-nav) { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { .tier-card:hover, .btn-tier:hover:not(:disabled) { transform: none; } }
 /* Zebra cho các dòng method trong cây Unit Test; màu theo token nên tự đổi ở dark mode, bỏ qua dòng đang chọn */
 .zebra-tree .MuiCollapse-wrapperInner > li:nth-child(even) > .MuiTreeItem-content:not([data-selected]):not(:hover) { background: color-mix(in srgb, var(--neutral-secondary-medium) 50%, transparent); }
+
+/* In hóa đơn điện tử: ẩn toàn bộ giao diện nền, chỉ in gọn nội dung hóa đơn không bị cắt hay đè chữ */
+@media print {
+  body:has(.invoice-print-root) {
+    background: #ffffff !important;
+  }
+  body:has(.invoice-print-root) > :not(.invoice-print-root) {
+    display: none !important;
+  }
+  .invoice-print-root {
+    --neutral-primary-soft: #ffffff;
+    --neutral-secondary-soft: #f7f7fc;
+    --heading: #231850;
+    --body: #4a4566;
+    --body-subtle: #5f5a7a;
+    --brand: #5b3fd9;
+    --success-soft: #e3f4ea;
+    --fg-success: #1e6b44;
+    --fg-success-strong: #1e6b44;
+    --border-default: #e2e1ee;
+    --border-default-subtle: #e2e1ee;
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+  .invoice-print-card {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+}

@@ -179,7 +179,7 @@ describe('BusinessRulesPanel', () => {
     render(<MemoryRouter><BusinessRulesPanel projectId={1} /></MemoryRouter>);
 
     expect(screen.queryByRole('button', { name: /Tiếp tục sinh/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sinh lại BR' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sinh lại BR' })).not.toBeInTheDocument();
   });
 
   it('closes the editor without saving when the text did not change', () => {
@@ -257,11 +257,11 @@ describe('BusinessRulesPanel', () => {
   it('hides the resume button when all decisions are covered (generation completed)', () => {
     render(<MemoryRouter><BusinessRulesPanel projectId={1} /></MemoryRouter>);
     expect(screen.queryByRole('button', { name: /Tiếp tục sinh/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sinh lại BR' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Sinh lại BR' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Duyệt tất cả' })).toBeEnabled();
   });
 
-  it('continues with resume and requires confirmation before regenerating BRs', () => {
+  it('continues with resume without offering a regenerate BR button', () => {
     mocks.classes = [{
       id: 10,
       className: 'UserService',
@@ -283,18 +283,7 @@ describe('BusinessRulesPanel', () => {
     render(<MemoryRouter><BusinessRulesPanel projectId={1} /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: /Tiếp tục sinh/ }));
     expect(mocks.generate).toHaveBeenCalledWith(true, expect.any(Object));
-    mocks.generate.mockClear();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Sinh lại BR' }));
-    expect(mocks.generate).not.toHaveBeenCalled();
-    const dialog = screen.getByRole('dialog', { name: 'Sinh lại Business Rule?' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Giữ BR hiện tại' }));
-    expect(mocks.generate).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Sinh lại BR' }));
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Sinh lại Business Rule?' }))
-      .getByRole('button', { name: 'Xác nhận sinh lại' }));
-    expect(mocks.generate).toHaveBeenCalledWith(false, expect.any(Object));
+    expect(screen.queryByRole('button', { name: 'Sinh lại BR' })).not.toBeInTheDocument();
   });
 
   it('groups TRUE and FALSE outcomes under one covered source decision', () => {

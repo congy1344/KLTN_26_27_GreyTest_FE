@@ -35,9 +35,17 @@ export function useCurrentUser() {
 
 /** Lấy thông tin hạn mức sử dụng AI quota của người dùng hiện tại */
 export function useUserQuota() {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: USER_QUOTA_KEY,
-    queryFn: fetchUserQuota,
+    queryFn: async () => {
+      const quota = await fetchUserQuota();
+      // Đồng bộ lại tier của user trong cache nếu gói trả phí vừa hết hạn và tự động hạ về FREE
+      queryClient.setQueryData<AuthUser>(AUTH_KEY, (user) =>
+        user && user.tier !== quota.tier ? { ...user, tier: quota.tier } : user
+      );
+      return quota;
+    },
     refetchInterval: 60_000,
     refetchIntervalInBackground: false,
     enabled: Boolean(localStorage.getItem('greytest.token')),

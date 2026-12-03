@@ -6,9 +6,10 @@ import { GlassCard } from '../../../shared/components/GlassCard';
 import { MetricCard } from '../../../shared/components/MetricCard';
 import { AdminShell } from '../components/AdminShell';
 import { UsageTrendChart } from '../components/UsageTrendChart';
+import { RevenueTrendSection } from '../components/RevenueStackedBarChart';
 import { QualityGateCard } from '../components/QualityGateCard';
 import { PipelineStageFlow } from '../components/PipelineStageFlow';
-import { useAdminOverview, useAdminTrend, useServiceHealth, useTopUsers } from '../hooks/useAdmin';
+import { useAdminInvoices, useAdminOverview, useAdminTrend, useServiceHealth, useTopUsers } from '../hooks/useAdmin';
 import { useLanguage } from '../../../shared/i18n/language';
 import { formatSemanticLabel } from '../../../shared/components/SemanticBadge';
 import { fillTrendTimeline } from '../utils/trend-timeline';
@@ -27,6 +28,7 @@ export function AdminDashboardPage() {
   const trend = useAdminTrend(trendDays, trendGranularity, fromIso, toIso);
   const top = useTopUsers(30);
   const health = useServiceHealth();
+  const invoices = useAdminInvoices();
   const data = overview.data;
 
   const trendPoints = useMemo(() => {
@@ -38,6 +40,7 @@ export function AdminDashboardPage() {
     trend.refetch();
     top.refetch();
     health.refetch();
+    invoices.refetch();
   };
 
   // Tính tổng số lượt hoạt động trong 7 ngày gần nhất khi đang ở view ngày
@@ -288,6 +291,9 @@ export function AdminDashboardPage() {
             </div>
           </GlassCard>
         </section>
+
+        {/* Module 4b: Revenue Stacked Bar Trend (PLUS vs PRO) */}
+        <RevenueTrendSection invoices={invoices.data ?? []} detailLinkTo="/admin/invoices" />
 
         {/* Module 5: Infrastructure & Service Health */}
         <GlassCard>

@@ -120,7 +120,11 @@ export function NotificationDropdown() {
             void refetch();
           }
         }}
-        className="icon-button relative flex h-8 w-8 items-center justify-center rounded-control border border-border-default bg-neutral-secondary-soft text-body-subtle transition-colors hover:border-border-default-strong hover:bg-neutral-secondary-medium hover:text-heading"
+        className={`icon-button relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-control border border-border-default transition-colors hover:border-border-default-strong hover:bg-neutral-secondary-strong hover:text-heading ${
+          isOpen
+            ? 'bg-neutral-secondary-strong text-heading'
+            : 'bg-neutral-secondary-soft text-body-subtle'
+        }`}
         aria-label={t('Thông báo', 'Notifications')}
         title={t('Thông báo hệ thống', 'System notifications')}
         aria-expanded={isOpen}

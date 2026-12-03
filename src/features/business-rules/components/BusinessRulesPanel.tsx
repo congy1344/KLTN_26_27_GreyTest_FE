@@ -100,7 +100,6 @@ export function BusinessRulesPanel({ projectId, servicePath, methodDiffMap, affe
   const [editDescription, setEditDescription] = useState('');
   const [generationMessage, setGenerationMessage] = useState<string | null>(null);
   const [ruleToDelete, setRuleToDelete] = useState<BusinessRule | null>(null);
-  const [regenerateConfirmOpen, setRegenerateConfirmOpen] = useState(false);
 
   const [selectedRuleId, setSelectedRuleId] = useState<number | null>(null);
   const traceability = useTraceability(projectId, servicePath);
@@ -588,11 +587,6 @@ export function BusinessRulesPanel({ projectId, servicePath, methodDiffMap, affe
                     )}
                   </button>
                 )}
-                {!isPastRules && (
-                  <button className="btn btn-secondary" disabled={pending} onClick={() => setRegenerateConfirmOpen(true)}>
-                    {t('Sinh lại BR', 'Regenerate BRs')}
-                  </button>
-                )}
               </>
             )}
             <AiGenerationProgress
@@ -739,19 +733,6 @@ export function BusinessRulesPanel({ projectId, servicePath, methodDiffMap, affe
 
         )}
       </div>
-      <ConfirmDialog
-        open={regenerateConfirmOpen}
-        title={t('Sinh lại Business Rule?', 'Regenerate Business Rules?')}
-        description={t(
-          'AI sẽ phân tích lại các method trong service đang chọn. BR do AI sinh chưa sửa có thể được cập nhật; BR đã thêm hoặc sửa thủ công được giữ nguyên. Thao tác này có thể tốn thêm quota.',
-          'AI will reanalyze methods in the selected service. Untouched AI rules may be updated; manually added or edited rules are preserved. This may use additional quota.'
-        )}
-        confirmLabel={t('Xác nhận sinh lại', 'Confirm regeneration')}
-        cancelLabel={t('Giữ BR hiện tại', 'Keep current BRs')}
-        pending={generateMutation.isPending}
-        onCancel={() => setRegenerateConfirmOpen(false)}
-        onConfirm={() => { setRegenerateConfirmOpen(false); handleGenerate(false); }}
-      />
       <ConfirmDialog
         open={changeToConfirm != null}
         title={t('Lưu thay đổi Business Rule?', 'Save the Business Rule change?')}

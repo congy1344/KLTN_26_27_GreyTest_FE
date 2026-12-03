@@ -51,6 +51,24 @@ vi.mock('../hooks/useAdmin', () => ({
     isFetching: false,
     refetch: vi.fn(),
   }),
+  useAdminInvoices: () => ({
+    data: [
+      {
+        id: 1,
+        userId: 42,
+        userEmail: 'buyer@greytest.dev',
+        userFullName: 'Buyer',
+        userPhoneNumber: null,
+        orderId: 'GT_2001',
+        tier: 'PLUS',
+        amount: 50000,
+        status: 'SUCCESS',
+        createdAt: new Date().toISOString(),
+      },
+    ],
+    isFetching: false,
+    refetch: vi.fn(),
+  }),
 }));
 
 afterEach(() => {
@@ -120,12 +138,14 @@ describe('AdminDashboardPage', () => {
     );
 
     expect(screen.getByText(/Xu hướng hoạt động kiểm thử, 30 ngày/i)).toBeInTheDocument();
+    expect(screen.getByText(/Xu hướng doanh thu, 30 ngày/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Quản lý hóa đơn/i })).toHaveAttribute('href', '/admin/invoices');
 
-    const monthBtn = screen.getByRole('button', { name: /Theo tháng/i });
+    const monthBtn = screen.getAllByRole('button', { name: /Theo tháng/i })[0];
     fireEvent.click(monthBtn);
     expect(screen.getByText(/Xu hướng hoạt động kiểm thử, 12 tháng/i)).toBeInTheDocument();
 
-    const yearBtn = screen.getByRole('button', { name: /Theo năm/i });
+    const yearBtn = screen.getAllByRole('button', { name: /Theo năm/i })[0];
     fireEvent.click(yearBtn);
     expect(screen.getByText(/Xu hướng hoạt động kiểm thử, 5 năm/i)).toBeInTheDocument();
   });
@@ -141,8 +161,8 @@ describe('AdminDashboardPage', () => {
       </MemoryRouter>,
     );
 
-    const fromInput = screen.getByLabelText(/Từ ngày/i);
-    const toInput = screen.getByLabelText(/Đến ngày/i);
+    const fromInput = screen.getByLabelText(/^Từ ngày$/i);
+    const toInput = screen.getByLabelText(/^Đến ngày$/i);
 
     fireEvent.change(fromInput, { target: { value: '2026-11-01' } });
     fireEvent.change(toInput, { target: { value: '2026-11-08' } });

@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { TrendPoint } from '../types';
 
 interface UsageTrendChartProps {
   points: TrendPoint[];
   granularity?: 'day' | 'month' | 'year';
+  unitLabel?: string;
+  ariaLabel?: string;
+  formatAxisValue?: (value: number) => string;
 }
 
 function formatBucketLabel(bucket: string, granularity: 'day' | 'month' | 'year'): string {
@@ -44,8 +47,15 @@ function formatFullBucket(bucket: string, granularity: 'day' | 'month' | 'year')
  * Đồ thị biểu diễn xu hướng dạng đường lên xuống (Line / Area Curve Chart).
  * Thể hiện rõ các mốc thăng trầm, đỉnh nhọn, đáy và biến thiên theo Ngày, Tháng, Năm.
  */
-export function UsageTrendChart({ points, granularity = 'day' }: UsageTrendChartProps) {
+export function UsageTrendChart({
+  points,
+  granularity = 'day',
+  unitLabel = 'lượt',
+  ariaLabel = 'Biểu đồ xu hướng sử dụng',
+  formatAxisValue,
+}: UsageTrendChartProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const gradientId = useId();
 
   if (!points || !points.length) {
     return (
@@ -64,7 +74,7 @@ export function UsageTrendChart({ points, granularity = 'day' }: UsageTrendChart
   // SVG Dimension constants
   const svgWidth = 800;
   const svgHeight = 220;
-  const paddingLeft = 36;
+  const paddingLeft = formatAxisValue ? 52 : 36;
   const paddingRight = 24;
   const paddingTop = 20;
   const paddingBottom = 35;
@@ -114,15 +124,15 @@ export function UsageTrendChart({ points, granularity = 'day' }: UsageTrendChart
         <div className="flex items-center gap-4 text-body-subtle shrink-0">
           <span className="flex items-center gap-1.5 font-medium">
             <span className="h-2 w-2 rounded-full bg-brand" />
-            <span>Tổng: <strong className="text-heading font-sans tabular-nums font-bold">{totalSum.toLocaleString()}</strong> lượt</span>
+            <span>Tổng: <strong className="text-heading font-sans tabular-nums font-bold">{totalSum.toLocaleString()}</strong> {unitLabel}</span>
           </span>
           <span className="flex items-center gap-1.5 font-medium">
             <span className="h-2 w-2 rounded-full bg-success" />
-            <span>Đỉnh cao: <strong className="text-heading font-sans tabular-nums font-bold">{rawMax.toLocaleString()}</strong></span>
+            <span>Đỉnh cao: <strong className="text-heading font-sans tabular-nums font-bold">{rawMax.toLocaleString()}</strong> {unitLabel !== 'lượt' ? unitLabel : ''}</span>
           </span>
           <span className="hidden sm:inline-flex lg:hidden xl:inline-flex items-center gap-1.5 font-medium">
             <span className="h-2 w-2 rounded-full bg-brand-softer" />
-            <span>Trung bình: <strong className="text-heading font-sans tabular-nums font-bold">{avgVal.toLocaleString()}</strong></span>
+            <span>Trung bình: <strong className="text-heading font-sans tabular-nums font-bold">{avgVal.toLocaleString()}</strong> {unitLabel !== 'lượt' ? unitLabel : ''}</span>
           </span>
         </div>
 
@@ -136,7 +146,7 @@ export function UsageTrendChart({ points, granularity = 'day' }: UsageTrendChart
             {activePoint ? (
               <>
                 {formatFullBucket(activePoint.point.bucket, granularity)}:{' '}
-                <span className="font-sans tabular-nums font-bold">{activePoint.point.total}</span> lượt
+                <span className="font-sans tabular-nums font-bold">{activePoint.point.total.toLocaleString()}</span> {unitLabel}
               </>
             ) : (
               <span>&nbsp;</span>
@@ -153,7 +163,7 @@ export function UsageTrendChart({ points, granularity = 'day' }: UsageTrendChart
           preserveAspectRatio="none"
         >
           <defs>
-            <linearGradient id="trendAreaGradient" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--brand)" stopOpacity="0.25" />
               <stop offset="100%" stopColor="var(--brand)" stopOpacity="0.02" />
             </linearGradient>
@@ -176,7 +186,7 @@ export function UsageTrendChart({ points, granularity = 'day' }: UsageTrendChart
             textAnchor="end"
             style={{ fill: 'var(--body-subtle)' }} className="text-xs font-sans tabular-nums"
           >
-            {maximum}
+            {formatAxisValue ? formatAxisValue(maximum) : maximum}
           </text>
 
           <line
@@ -195,7 +205,7 @@ export function UsageTrendChart({ points, granularity = 'day' }: UsageTrendChart
             textAnchor="end"
             style={{ fill: 'var(--body-subtle)' }} className="text-xs font-sans tabular-nums"
           >
-            {Math.round(maximum / 2)}
+            {formatAxisValue ? formatAxisValue(Math.round(maximum / 2)) : Math.round(maximum / 2)}
           </text>
 
           <line
@@ -244,7 +254,7 @@ export function UsageTrendChart({ points, granularity = 'day' }: UsageTrendChart
           {areaD && (
             <path
               d={areaD}
-              fill="url(#trendAreaGradient)"
+              fill={`url(#${gradientId})`}
             />
           )}
 
@@ -320,14 +330,14 @@ export function UsageTrendChart({ points, granularity = 'day' }: UsageTrendChart
         {/* Accessible overlay nodes for screen readers and tooltips (maintains test compatibility) */}
         <div
           className="absolute inset-0 flex items-end justify-between pointer-events-none"
-          aria-label="Biểu đồ xu hướng sử dụng"
+          aria-label={ariaLabel}
         >
           {coords.map((c, i) => (
             <div
               key={c.point.bucket}
               tabIndex={0}
               role="button"
-              aria-label={`${formatFullBucket(c.point.bucket, granularity)}: ${c.point.total} lượt`}
+              aria-label={`${formatFullBucket(c.point.bucket, granularity)}: ${c.point.total} ${unitLabel}`}
               className="pointer-events-auto flex-1 h-full cursor-pointer group relative flex flex-col justify-end items-center focus:outline-none"
               title={`${c.point.bucket}: ${c.point.total}`}
               onMouseDown={(e) => {

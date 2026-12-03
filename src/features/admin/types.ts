@@ -463,3 +463,31 @@ export interface BreakGlassRequestPayload {
   reason: string;
   durationMinutes: number;
 }
+
+export type AdminInvoiceStatus = 'PENDING' | 'SUCCESS' | 'FAILED';
+
+export interface AdminInvoice {
+  id: number;
+  userId: number;
+  userEmail: string | null;
+  userFullName: string | null;
+  userPhoneNumber: string | null;
+  orderId: string;
+  tier: UserTier;
+  amount: number;
+  status: AdminInvoiceStatus;
+  vnpTxnRef?: string | null;
+  vnpTransactionNo?: string | null;
+  vnpBankCode?: string | null;
+  vnpResponseCode?: string | null;
+  createdAt: string;
+  updatedAt?: string | null;
+}
+
+export interface AdminInvoiceOverview {
+  totalTransactions: number;
+  successCount: number;
+  failedCount: number;
+  pendingCount: number;
+  totalRevenue: number;
+}

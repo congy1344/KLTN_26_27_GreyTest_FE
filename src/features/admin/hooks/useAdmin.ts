@@ -7,6 +7,7 @@ import {
   resetUserQuota, retryJob, updateAdminUser, updateAiKeys, updateAiModel, updateFeedbackStatus, updateStageLimits, updateSystemSettings, updateTierPackage,
   updateUserQuota, updateUserRole, updateUserStatus, updateUserTier,
   fetchPendingBreakGlass, fetchActiveBreakGlass, requestBreakGlass, approveBreakGlass, revokeBreakGlass,
+  fetchAdminInvoices, fetchAdminInvoiceStats,
 } from '../api/admin-api';
 import type {
   ActivityFilters, BreakGlassRequestPayload, CreateUserRequest, GenerationProgressStage, SaveFeedbackRequest, SaveTierPackageRequest,
@@ -270,4 +271,20 @@ export function useBreakGlassMutations() {
       onSuccess: refresh,
     }),
   };
+}
+
+export function useAdminInvoices(status?: string, tier?: string, search?: string) {
+  return useQuery({
+    queryKey: [...ADMIN_KEY, 'invoices', status, tier, search],
+    queryFn: () => fetchAdminInvoices(status, tier, search),
+    refetchInterval: 15_000,
+  });
+}
+
+export function useAdminInvoiceStats() {
+  return useQuery({
+    queryKey: [...ADMIN_KEY, 'invoices', 'stats'],
+    queryFn: fetchAdminInvoiceStats,
+    refetchInterval: 15_000,
+  });
 }

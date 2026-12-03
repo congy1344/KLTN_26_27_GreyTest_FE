@@ -444,20 +444,28 @@ export function SettingsPage() {
                         <strong className="font-semibold text-heading">
                           {isCurrentFree
                             ? t('Vĩnh viễn (Miễn phí)', 'Permanent (Free)')
-                            : t('Duy trì liên tục (đến khi hủy gói)', 'Active until canceled')}
+                            : t('Theo chu kỳ đăng ký (cần gia hạn khi hết hạn)', 'Fixed term (renewal required on expiry)')}
                         </strong>
                       </span>
                       {formattedPeriodStart && (
                         <span className="flex items-center gap-1">
                           <Calendar size={13} className="text-body-subtle shrink-0" />
-                          <span>{t('Bắt đầu chu kỳ:', 'Cycle started:')}</span>
+                          <span>
+                            {isCurrentFree
+                              ? t('Bắt đầu chu kỳ:', 'Cycle started:')
+                              : t('Ngày đăng ký:', 'Subscribed on:')}
+                          </span>
                           <strong className="font-semibold text-heading">{formattedPeriodStart}</strong>
                         </span>
                       )}
                       {formattedResetDate && (
                         <span className="flex items-center gap-1">
                           <Clock size={13} className="text-fg-brand shrink-0" />
-                          <span>{t('Tự động hồi phục lượt AI:', 'Quota resets on:')}</span>
+                          <span>
+                            {isCurrentFree
+                              ? t('Làm mới hạn mức:', 'Quota resets on:')
+                              : t('Ngày hết hạn:', 'Expires on:')}
+                          </span>
                           <strong className="font-semibold text-heading">{formattedResetDate}</strong>
                         </span>
                       )}

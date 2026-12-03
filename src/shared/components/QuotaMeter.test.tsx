@@ -1,4 +1,4 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -96,9 +96,11 @@ describe('QuotaMeter', () => {
     const view = show({ resetDate: '2026-11-11' });
     fireEvent.click(screen.getByRole('button'));
     expect(screen.queryByText('Làm mới')).toBeNull();
+    expect(screen.queryByText('Hết hạn')).toBeNull();
     view.unmount();
     show({ resetDate: '2026-11-12' });
     fireEvent.click(screen.getByRole('button'));
+    expect(screen.getByText('Hết hạn')).toBeVisible();
     expect(screen.getByText('sau 0 ngày')).toBeVisible();
   });
   it('links to settings, opens the existing upgrade dialog and hides upgrade for Pro', () => {

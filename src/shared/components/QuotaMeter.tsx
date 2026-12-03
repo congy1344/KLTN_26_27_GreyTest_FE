@@ -106,7 +106,7 @@ export function QuotaMeter() {
       <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-xs">
         <dt className="text-body-subtle">{t('Đã dùng', 'Used')}</dt><dd className="text-right font-mono text-heading">{quota.used}{!unlimited && ` / ${quota.limit}`}</dd>
         <dt className="text-body-subtle">{t('Kỳ hiện tại', 'Current period')}</dt><dd className="text-right text-heading">{format(quotaDate(quota.periodStart))} {t('đến', 'to')} {format(periodEnd)}</dd>
-        {days >= 0 && <><dt className="text-body-subtle">{t('Làm mới', 'Resets')}</dt><dd className="text-right text-heading">{format(reset)}<br /><span>{t(`sau ${days} ngày`, `in ${days} days`)}</span></dd></>}
+        {days >= 0 && <><dt className="text-body-subtle">{quota.tier === 'FREE' ? t('Làm mới', 'Resets') : t('Hết hạn', 'Expires')}</dt><dd className="text-right text-heading">{format(reset)}<br /><span>{t(`sau ${days} ngày`, `in ${days} days`)}</span></dd></>}
       </dl>
       <div className="mt-4 flex flex-wrap gap-2">
         <Link to="/settings?tab=subscription" onClick={close} className="btn btn-secondary flex-1 text-xs">{t('Xem chi tiết', 'View details')}</Link>

@@ -275,7 +275,7 @@ export function TestCasesPanel({ projectId, projectStatus, servicePath }: { proj
               ) : (
                 <Bot size={14} />
               )}
-              {t('AI sinh Case', 'Generate with AI')}
+              {t('AI sinh Test Case', 'Generate with AI')}
             </button>
           )}
           <AiGenerationProgress
@@ -378,7 +378,7 @@ export function TestCasesPanel({ projectId, projectStatus, servicePath }: { proj
       </div>
 
       <div className="mt-4 overflow-hidden rounded-base border border-border-default bg-neutral-primary-soft">
-        {cases.isLoading ? <LoadingState label={t('Đang tải Test Case...', 'Loading Test Cases...')} minHeight="min-h-[160px]" /> : cases.error ? <ErrorState error={cases.error} title={t('Không tải được Test Case', 'Unable to load Test Cases')} /> : visible.length === 0 ? <EmptyState icon={FileText} title={t('Chưa có Test Case', 'No Test Cases yet')} hint={t('Bấm "AI sinh Case" hoặc thêm thủ công ở form phía trên.', 'Select "Generate with AI" or add one manually using the form above.')} minHeight="min-h-[200px]" /> : visible.map((item) => {
+        {cases.isLoading ? <LoadingState label={t('Đang tải Test Case...', 'Loading Test Cases...')} minHeight="min-h-[160px]" /> : cases.error ? <ErrorState error={cases.error} title={t('Không tải được Test Case', 'Unable to load Test Cases')} /> : visible.length === 0 ? <EmptyState icon={FileText} title={t('Chưa có Test Case', 'No Test Cases yet')} hint={t('Bấm "AI sinh Test Case" hoặc thêm thủ công ở form phía trên.', 'Select "Generate with AI" or add one manually using the form above.')} minHeight="min-h-[200px]" /> : visible.map((item) => {
           const editing = editingId === item.id;
           const sourcePlan = (plans.data ?? []).find((plan) => plan.id === item.testPlanId);
           const coveredRules = (sourcePlan?.coveredRuleIds?.length

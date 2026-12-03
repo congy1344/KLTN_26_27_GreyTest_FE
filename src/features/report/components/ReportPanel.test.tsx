@@ -94,6 +94,8 @@ describe('ReportPanel', () => {
 
     expect(screen.getByRole('heading', { name: 'GreyTest Report', level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Coverage Overview', level: 2 })).toBeInTheDocument();
+    expect(screen.queryByText('Mở rộng')).not.toBeInTheDocument();
+    expect(screen.queryByText('Thu gọn')).not.toBeInTheDocument();
     expect(screen.getByRole('table')).toHaveTextContent('Requirement Coverage');
     expect(screen.getByText('92%')).toBeInTheDocument();
     expect(screen.getByText('12')).toBeInTheDocument();

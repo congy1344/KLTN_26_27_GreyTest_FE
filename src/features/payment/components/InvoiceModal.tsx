@@ -1,8 +1,10 @@
+import { createPortal } from 'react-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { IconButton } from '../../../shared/components/IconButton';
 import { Tag } from '../../../shared/components/Tag';
 import { X, Printer, CheckCircle2, ShieldCheck, Beaker } from 'lucide-react';
 import { useLanguage } from '../../../shared/i18n/language';
-import type { PaymentTransactionDto } from '../api/payment-api';
+import type { PaymentTransactionDto, PublicTierPackage } from '../api/payment-api';
 import type { AuthUser } from '../../auth/types';
 
 interface InvoiceModalProps {
@@ -14,6 +16,7 @@ interface InvoiceModalProps {
 
 export function InvoiceModal({ open, transaction, user, onClose }: InvoiceModalProps) {
   const { t, language } = useLanguage();
+  const queryClient = useQueryClient();
 
   if (!open || !transaction) return null;
 
@@ -21,6 +24,17 @@ export function InvoiceModal({ open, transaction, user, onClose }: InvoiceModalP
   const packageName = isPro
     ? t('Gói Chuyên Nghiệp (PRO)', 'Professional Package (PRO)')
     : t('Gói Tiêu Chuẩn (PLUS)', 'Standard Package (PLUS)');
+
+  // Đọc chu kỳ gia hạn từ cache gói dịch vụ (mặc định MONTHLY nếu chưa có trong cache).
+  const cachedPackages = queryClient.getQueryData<PublicTierPackage[]>(['public-tier-packages']);
+  const matchedPkg = cachedPackages?.find((p) => p.code.toUpperCase() === transaction.tier.toUpperCase());
+  const billingCycle = (matchedPkg?.cycle || 'MONTHLY').toUpperCase();
+  const cycleLabel =
+    billingCycle === 'WEEKLY'
+      ? t('1 tuần', '1 week')
+      : billingCycle === 'YEARLY'
+      ? t('1 năm', '1 year')
+      : t('1 tháng', '1 month');
 
   const formattedDate = transaction.createdAt
     ? new Date(transaction.createdAt).toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US', {
@@ -41,12 +55,12 @@ export function InvoiceModal({ open, transaction, user, onClose }: InvoiceModalP
     window.print();
   };
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="invoice-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 print:p-0"
+      className="invoice-print-root fixed inset-0 z-50 flex items-center justify-center p-4 print:p-0"
     >
       {/* Backdrop */}
       <div
@@ -55,7 +69,7 @@ export function InvoiceModal({ open, transaction, user, onClose }: InvoiceModalP
       />
 
       {/* Invoice Card */}
-      <div className="relative w-full max-w-xl rounded-base border border-border-default bg-neutral-primary-soft p-6 sm:p-8 shadow-2xl animate-scale-in z-10 max-h-[92vh] overflow-y-auto print:max-h-none print:shadow-none print:border-none print:p-0">
+      <div className="invoice-print-card relative w-full max-w-xl rounded-base border border-border-default bg-neutral-primary-soft p-6 sm:p-8 shadow-2xl animate-scale-in z-10 max-h-[92vh] overflow-y-auto print:max-h-none print:shadow-none print:border-none print:p-0">
         {/* Close & Print Action Bar (hidden when printing) */}
         <div className="mb-6 flex items-center justify-between border-b border-border-default-subtle pb-4 print:hidden">
           <div className="flex items-center gap-2">
@@ -145,7 +159,7 @@ export function InvoiceModal({ open, transaction, user, onClose }: InvoiceModalP
                     </p>
                   </td>
                   <td className="px-3 py-3 text-center text-body-subtle">
-                    {t('1 tuần', '1 week')}
+                    {cycleLabel}
                   </td>
                   <td className="px-3.5 py-3 text-right font-semibold text-heading">
                     {formattedAmount}
@@ -200,4 +214,7 @@ export function InvoiceModal({ open, transaction, user, onClose }: InvoiceModalP
       </div>
     </div>
   );
+
+  if (typeof document === 'undefined') return modalContent;
+  return createPortal(modalContent, document.body);
 }

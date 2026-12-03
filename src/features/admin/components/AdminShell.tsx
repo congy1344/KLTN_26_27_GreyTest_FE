@@ -12,6 +12,7 @@ import {
   LogOut,
   Menu,
   MessageSquareText,
+  Receipt,
   ShieldAlert,
   Users,
   X,
@@ -59,6 +60,7 @@ const ADMIN_NAV_GROUPS: ReadonlyArray<{ titleVi: string; titleEn: string; items:
     titleEn: 'Administration',
     items: [
       { to: '/admin/users', icon: Users, labelVi: 'Danh sách người dùng', labelEn: 'User Accounts' },
+      { to: '/admin/invoices', icon: Receipt, labelVi: 'Hóa đơn & thanh toán', labelEn: 'Invoices & Billing' },
       { to: '/admin/break-glass', icon: ShieldAlert, labelVi: 'Truy cập khẩn cấp', labelEn: 'Break-Glass Access' },
       { to: '/admin/feedback', icon: MessageSquareText, labelVi: 'Phản hồi người dùng', labelEn: 'User Feedbacks' },
       { to: '/admin/activity', icon: Activity, labelVi: 'Nhật ký hoạt động', labelEn: 'Audit Activity Logs' },

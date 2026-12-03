@@ -59,9 +59,9 @@ a:has(> svg:only-child) { min-width: 44px; min-height: 44px; }
 :root textarea, :root textarea.form-input, :root [contenteditable='true'], :root [aria-multiline='true'] { border-radius: var(--radius-default); }
 
 /* Keep the visible square compact and its hit area at least 44px. */
-.icon-button { position: relative; padding: 0; flex-shrink: 0; border: 0; transition: background-color 150ms ease, color 150ms ease; }
+.icon-button { position: relative; padding: 0; flex-shrink: 0; border: 0; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
 .icon-button::after { content: ''; position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
 .icon-button > svg { display: block; margin: 0; transform: none; pointer-events: none; }
 :root .icon-button:disabled, :root[data-theme='dark'] .icon-button:disabled { background: var(--disabled); color: var(--fg-disabled); cursor: not-allowed; }
-.icon-button:hover:not(:disabled) { background: var(--neutral-secondary-medium); color: var(--heading); }
+.icon-button:hover:not(:disabled) { background: var(--neutral-secondary-strong); color: var(--heading); }
 .icon-button:active:not(:disabled) { background: var(--neutral-tertiary); }

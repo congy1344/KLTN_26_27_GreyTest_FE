@@ -171,13 +171,13 @@ describe('ProfilePage', () => {
     expect(screen.getByText('180')).toBeInTheDocument();
     expect(screen.getByText('40%')).toBeInTheDocument();
 
-    // Kiểm tra hiển thị Thời hạn gói, Bắt đầu chu kỳ và Ngày tự động hồi phục lượt AI
+    // Kiểm tra hiển thị Thời hạn gói, Ngày đăng ký và Ngày hết hạn đối với gói trả phí PRO
     expect(screen.getAllByText('1/10/2026').length).toBeGreaterThan(0);
     expect(screen.getAllByText('8/10/2026').length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Thời hạn gói:/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Bắt đầu chu kỳ:/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Tự động hồi phục lượt AI:/i).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/không phải ngày hết hạn của tài khoản/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Theo chu kỳ đăng ký \(cần gia hạn khi hết hạn\)/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Ngày đăng ký:/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Ngày hết hạn:/i).length).toBeGreaterThan(0);
 
     // Đối với Pro, không có nút kêu gọi nâng cấp
     expect(screen.queryByRole('button', { name: /^Nâng cấp gói$/i })).not.toBeInTheDocument();
