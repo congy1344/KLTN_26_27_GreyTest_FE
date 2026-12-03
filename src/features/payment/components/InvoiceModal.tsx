@@ -120,7 +120,7 @@ export function InvoiceModal({ open, transaction, user, onClose }: InvoiceModalP
               <p className="font-semibold text-heading mb-1 text-xs r text-body-subtle">
                 {t('Đơn vị cung cấp', 'Provider')}
               </p>
-              <p className="font-semibold text-heading">Hệ thống AI QA Agent GreyTest</p>
+              <p className="font-semibold text-heading">Hệ thống AI-Assisted QA Framework GreyTest</p>
               <p className="text-body-subtle text-xs">Đồ án Tốt nghiệp Kỹ thuật Phần mềm</p>
               <p className="text-body-subtle text-xs">Cổng thanh toán: VNPay</p>
             </div>
