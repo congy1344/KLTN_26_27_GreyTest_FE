@@ -105,6 +105,11 @@ describe('SettingsPage', () => {
     expect(screen.getByTestId('lang-vi-btn')).toBeInTheDocument();
     expect(screen.getByTestId('lang-en-btn')).toBeInTheDocument();
 
+    // Verify Support & Legal links exist in General Settings
+    expect(screen.getByRole('link', { name: /Hướng dẫn & Trợ giúp/i })).toHaveAttribute('href', '/help');
+    expect(screen.getByRole('link', { name: /Điều khoản sử dụng/i })).toHaveAttribute('href', '/terms');
+    expect(screen.getByRole('link', { name: /Chính sách bảo mật/i })).toHaveAttribute('href', '/privacy');
+
     // Verify upgrade button exists and opens upgrade modal
     const upgradeProBtn = screen.getByRole('button', { name: /Nâng cấp gói/i });
     expect(upgradeProBtn).toBeInTheDocument();

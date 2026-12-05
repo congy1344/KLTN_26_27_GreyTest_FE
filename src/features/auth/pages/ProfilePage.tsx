@@ -1,7 +1,7 @@
 import { SelectMenu } from '../../../shared/components/SelectMenu';
 import { IconButton } from '../../../shared/components/IconButton';
 import { Tag } from '../../../shared/components/Tag';
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Clock,
@@ -116,6 +116,15 @@ export function ProfilePage() {
 
   // State chức năng Đổi mật khẩu
   const [showChangePassword, setShowChangePassword] = useState(false);
+  const changePasswordFormRef = useRef<HTMLFormElement>(null);
+  const currentPasswordInputRef = useRef<HTMLInputElement>(null);
+
+  // Tự cuộn tới form đổi mật khẩu và focus vào ô mật khẩu hiện tại khi người dùng mở form
+  useEffect(() => {
+    if (!showChangePassword) return;
+    changePasswordFormRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    currentPasswordInputRef.current?.focus({ preventScroll: true });
+  }, [showChangePassword]);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -141,6 +150,16 @@ export function ProfilePage() {
       ? t('Xác nhận mật khẩu mới không khớp', 'Passwords do not match')
       : null;
 
+  const resetChangePasswordFields = () => {
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setCurrentPwdTouched(false);
+    setNewPwdTouched(false);
+    setConfirmPwdTouched(false);
+    setChangePwdSubmitted(false);
+  };
+
   const handlePasswordChangeSubmit = (event: FormEvent) => {
     event.preventDefault();
     setChangePwdSubmitted(true);
@@ -158,13 +177,7 @@ export function ProfilePage() {
       {
         onSuccess: (res) => {
           setChangePwdSuccess(res.message || t('Đổi mật khẩu thành công', 'Password changed successfully'));
-          setCurrentPassword('');
-          setNewPassword('');
-          setConfirmPassword('');
-          setCurrentPwdTouched(false);
-          setNewPwdTouched(false);
-          setConfirmPwdTouched(false);
-          setChangePwdSubmitted(false);
+          resetChangePasswordFields();
         },
       }
     );
@@ -332,21 +345,8 @@ export function ProfilePage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 self-start sm:self-center w-full sm:w-auto">
-              <button
-                type="button"
-                data-testid="toggle-change-password-btn"
-                onClick={() => {
-                  setShowChangePassword((prev) => !prev);
-                  setChangePwdSuccess(null);
-                  changePasswordMutation.reset();
-                }}
-                className="btn btn-secondary px-3.5 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 flex-1 sm:flex-none"
-              >
-                <KeyRound size={13} />
-                {showChangePassword ? t('Đóng đổi mật khẩu', 'Close password form') : t('Đổi mật khẩu', 'Change password')}
-              </button>
-              {!isPro && !(isCurrentPlus && isProPaused) && (
+            {!isPro && !(isCurrentPlus && isProPaused) && (
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-center w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => openUpgradeModal('PRO')}
@@ -355,12 +355,12 @@ export function ProfilePage() {
                   <Zap size={13} />
                   {t('Nâng cấp gói', 'Upgrade Tier')}
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           {/* Form Chỉnh sửa thông tin người dùng (Họ và tên) */}
-          <form onSubmit={handleUpdateProfile} noValidate className="mt-6 border-t border-border-default pt-5">
+          <form id="profile-info-form" onSubmit={handleUpdateProfile} noValidate className="mt-6 border-t border-border-default pt-5">
             <h2 className="text-base font-semibold text-heading mb-1 font-display">
               {t('Chỉnh sửa thông tin cá nhân', 'Edit Personal Information')}
             </h2>
@@ -493,36 +493,35 @@ export function ProfilePage() {
                 />
               </label>
             </div>
-
-            <div className="mt-4 flex items-center justify-end gap-3">
-              <button
-                type="submit"
-                data-testid="save-profile-btn"
-                disabled={updateProfileMutation.isPending || Boolean(fullNameError) || Boolean(phoneError)}
-                className="btn btn-brand px-4 py-2 text-xs font-semibold flex items-center gap-1.5"
-              >
-                {updateProfileMutation.isPending ? (
-                  <Loader2 size={13} className="animate-spin" />
-                ) : (
-                  <Save size={13} />
-                )}
-                <span>
-                  {updateProfileMutation.isPending
-                    ? t('Đang lưu...', 'Saving...')
-                    : t('Lưu thông tin', 'Save Changes')}
-                </span>
-              </button>
-            </div>
           </form>
 
-          {/* Khu vực Đổi mật khẩu */}
-          {showChangePassword && (
-            <form
-              onSubmit={handlePasswordChangeSubmit}
-              noValidate
-              data-testid="change-password-form"
-              className="mt-5 border-t border-border-default pt-5 space-y-4 animate-fade-in"
-            >
+          {/* Khu vực Đổi mật khẩu (dưới trường Ngày sinh, trên nút Lưu thông tin) */}
+          <div className="mt-4 border-t border-border-default-subtle pt-4">
+            <div className="flex items-center justify-start">
+              <button
+                type="button"
+                data-testid="toggle-change-password-btn"
+                onClick={() => {
+                  setShowChangePassword((prev) => !prev);
+                  resetChangePasswordFields();
+                  setChangePwdSuccess(null);
+                  changePasswordMutation.reset();
+                }}
+                className="btn btn-secondary px-3.5 py-2 text-xs font-semibold flex items-center justify-center gap-1.5"
+              >
+                <KeyRound size={13} />
+                {showChangePassword ? t('Đóng đổi mật khẩu', 'Close password form') : t('Đổi mật khẩu', 'Change password')}
+              </button>
+            </div>
+
+            {showChangePassword && (
+              <form
+                ref={changePasswordFormRef}
+                onSubmit={handlePasswordChangeSubmit}
+                noValidate
+                data-testid="change-password-form"
+                className="mt-4 rounded-base border border-border-default-subtle bg-neutral-secondary-soft/40 p-4 space-y-4 animate-fade-in"
+              >
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-semibold text-heading flex items-center gap-1.5 font-display">
@@ -564,6 +563,7 @@ export function ProfilePage() {
                     {t('Mật khẩu hiện tại', 'Current password')}
                   </span>
                   <input
+                    ref={currentPasswordInputRef}
                     aria-label={t('Mật khẩu hiện tại', 'Current password')}
                     className={`form-input ${
                       (currentPwdTouched || changePwdSubmitted) && currentPasswordError
@@ -672,17 +672,39 @@ export function ProfilePage() {
                 </label>
               </div>
 
-              <div className="flex justify-end pt-2">
-                <button
-                  type="submit"
-                  disabled={changePasswordMutation.isPending}
-                  className="btn btn-secondary px-4 py-2 text-xs font-semibold"
-                >
-                  {changePasswordMutation.isPending ? t('Đang cập nhật...', 'Updating...') : t('Lưu mật khẩu mới', 'Save new password')}
-                </button>
-              </div>
-            </form>
-          )}
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="submit"
+                    disabled={changePasswordMutation.isPending}
+                    className="btn btn-secondary px-4 py-2 text-xs font-semibold"
+                  >
+                    {changePasswordMutation.isPending ? t('Đang cập nhật...', 'Updating...') : t('Lưu mật khẩu mới', 'Save new password')}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+
+          <div className="mt-4 flex items-center justify-end gap-3 border-t border-border-default-subtle pt-4">
+            <button
+              type="submit"
+              form="profile-info-form"
+              data-testid="save-profile-btn"
+              disabled={updateProfileMutation.isPending || Boolean(fullNameError) || Boolean(phoneError)}
+              className="btn btn-brand px-4 py-2 text-xs font-semibold flex items-center gap-1.5"
+            >
+              {updateProfileMutation.isPending ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <Save size={13} />
+              )}
+              <span>
+                {updateProfileMutation.isPending
+                  ? t('Đang lưu...', 'Saving...')
+                  : t('Lưu thông tin', 'Save Changes')}
+              </span>
+            </button>
+          </div>
         </div>
 
         {cancelPlan.isError && (

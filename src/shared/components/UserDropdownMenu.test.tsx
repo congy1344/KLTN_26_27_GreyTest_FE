@@ -91,41 +91,15 @@ describe('UserDropdownMenu', () => {
     expect(screen.queryByTestId('user-dropdown-menu')).not.toBeInTheDocument();
   });
 
-  it('opens Help modal when Help item is clicked and closes on close button click', () => {
+  it('renders Help menu item linking to /help and closes menu when clicked', () => {
     renderUserDropdownMenu();
 
     fireEvent.click(screen.getByTestId('user-menu-trigger'));
-    fireEvent.click(screen.getByTestId('user-menu-help'));
+    const helpLink = screen.getByTestId('user-menu-help');
+    expect(helpLink).toHaveAttribute('href', '/help');
 
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByText(/Hướng dẫn & Trợ giúp GreyTest/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Đã hiểu/i }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it('closes Help modal when clicking backdrop, X button, or pressing Escape', () => {
-    renderUserDropdownMenu();
-
-    // 1. Dismiss via backdrop click
-    fireEvent.click(screen.getByTestId('user-menu-trigger'));
-    fireEvent.click(screen.getByTestId('user-menu-help'));
-    const backdrop = screen.getByRole('dialog');
-    fireEvent.click(backdrop);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-
-    // 2. Dismiss via top-right 'X' button
-    fireEvent.click(screen.getByTestId('user-menu-trigger'));
-    fireEvent.click(screen.getByTestId('user-menu-help'));
-    fireEvent.click(screen.getByLabelText(/Đóng/i));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-
-    // 3. Dismiss via Escape key
-    fireEvent.click(screen.getByTestId('user-menu-trigger'));
-    fireEvent.click(screen.getByTestId('user-menu-help'));
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(helpLink);
+    expect(screen.queryByTestId('user-dropdown-menu')).not.toBeInTheDocument();
   });
 
   it('triggers logout when Log out is clicked', () => {

@@ -153,4 +153,83 @@ describe('NotificationDropdown', () => {
 
     expect(await screen.findByText(/Không có thông báo nào/i)).toBeInTheDocument();
   });
+
+  it('opens on hover without extra API calls and closes after leave delay unless pinned by click', async () => {
+    vi.mocked(notificationApi.fetchUserNotifications).mockResolvedValue(mockNotifications);
+
+    renderComponent();
+    expect(await screen.findByTestId('unread-badge')).toHaveTextContent('3');
+    expect(notificationApi.fetchUserNotifications).toHaveBeenCalledTimes(1);
+
+    const bell = screen.getByTestId('notification-bell-btn');
+    const wrapper = bell.parentElement!;
+
+    // Hover mở dropdown dùng dữ liệu cache (không gọi thêm API)
+    fireEvent.mouseEnter(wrapper);
+    expect(screen.getByTestId('notification-dropdown-menu')).toBeInTheDocument();
+    expect(notificationApi.fetchUserNotifications).toHaveBeenCalledTimes(1);
+
+    // Rời chuột khỏi vùng chuông + menu -> tự đóng sau độ trễ
+    fireEvent.mouseLeave(wrapper);
+    await waitFor(() => {
+      expect(screen.queryByTestId('notification-dropdown-menu')).not.toBeInTheDocument();
+    });
+
+    // Click để ghim -> rời chuột không tự đóng
+    fireEvent.click(bell);
+    expect(screen.getByTestId('notification-dropdown-menu')).toBeInTheDocument();
+    fireEvent.mouseLeave(wrapper);
+    await new Promise((r) => setTimeout(r, 220));
+    expect(screen.getByTestId('notification-dropdown-menu')).toBeInTheDocument();
+  });
+
+  it('loads older notifications when scrolling near bottom and stops when exhausted', async () => {
+    const baseMs = new Date('2026-12-04T12:00:00Z').getTime();
+    const firstBatch = Array.from({ length: 21 }, (_, idx) => ({
+      id: `n-page1-${idx}`,
+      type: 'TASK',
+      title: `Thông báo trang 1 #${idx}`,
+      message: `Nội dung #${idx}`,
+      createdAt: new Date(baseMs - idx * 60_000).toISOString(),
+      read: false,
+    }));
+    const secondBatch = [
+      {
+        id: 'n-old-1',
+        type: 'ADMIN',
+        title: 'Thông báo cũ #1',
+        message: 'Lịch sử trước đây',
+        createdAt: new Date(baseMs - 30 * 60_000).toISOString(),
+        read: false,
+      },
+    ];
+
+    vi.mocked(notificationApi.fetchUserNotifications)
+      .mockResolvedValueOnce(firstBatch)
+      .mockResolvedValueOnce(secondBatch);
+
+    renderComponent();
+    const bell = screen.getByTestId('notification-bell-btn');
+    fireEvent.click(bell);
+
+    expect(await screen.findByText('Thông báo trang 1 #0')).toBeInTheDocument();
+    expect(screen.queryByText('Thông báo trang 1 #20')).not.toBeInTheDocument();
+    expect(screen.getByTestId('unread-badge')).toHaveTextContent('9+');
+
+    const scrollList = screen.getByTestId('notification-scroll-list');
+    Object.defineProperty(scrollList, 'scrollHeight', { value: 1000, configurable: true });
+    Object.defineProperty(scrollList, 'clientHeight', { value: 320, configurable: true });
+    Object.defineProperty(scrollList, 'scrollTop', { value: 650, configurable: true });
+    fireEvent.scroll(scrollList);
+
+    expect(await screen.findByText('Thông báo cũ #1')).toBeInTheDocument();
+    expect(notificationApi.fetchUserNotifications).toHaveBeenNthCalledWith(2, {
+      before: firstBatch[19].createdAt,
+      limit: 21,
+    });
+
+    // Hết dữ liệu cũ (secondBatch < 21) -> cuộn thêm không gọi API nữa
+    fireEvent.scroll(scrollList);
+    expect(notificationApi.fetchUserNotifications).toHaveBeenCalledTimes(2);
+  });
 });

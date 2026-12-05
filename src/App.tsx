@@ -33,6 +33,11 @@ import { AuthSessionListener } from './shared/components/AuthSessionListener';
 import { ProfilePage } from './features/auth/pages/ProfilePage';
 import { SettingsPage } from './features/auth/pages/SettingsPage';
 import { VnpayReturnPage } from './features/payment/pages/VnpayReturnPage';
+import { HelpPage } from './features/legal/pages/HelpPage';
+import { TermsPage } from './features/legal/pages/TermsPage';
+import { PrivacyPage } from './features/legal/pages/PrivacyPage';
+import { ForbiddenPage, NotFoundPage } from './shared/pages/ErrorStatusPage';
+import { RouteSeoManager } from './shared/components/RouteSeoManager';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -64,7 +69,8 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
   const { data: user, isLoading } = useCurrentUser();
   if (!localStorage.getItem('greytest.token')) return <Navigate to="/admin/login" replace />;
   if (isLoading) return <div className="p-8 text-center text-sm text-body-subtle">Đang kiểm tra quyền quản trị…</div>;
-  if (user?.role !== 'ADMIN') return <Navigate to="/admin/login" replace />;
+  if (!user) return <Navigate to="/admin/login" replace />;
+  if (user.role !== 'ADMIN') return <ForbiddenPage />;
   return children;
 }
 
@@ -72,6 +78,7 @@ export default function App() {
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <ScrollToTop />
+      <RouteSeoManager />
       <AuthSessionListener />
       <UpgradeToProModal />
       <AccountDisabledModal />
@@ -82,6 +89,10 @@ export default function App() {
         <Route path="/forgot-password" element={<LoginPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/auth/callback/github" element={<GithubCallbackPage />} />
+        <Route path="/help" element={<HelpPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/403" element={<ForbiddenPage />} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
         <Route path="/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
@@ -110,7 +121,7 @@ export default function App() {
         <Route path="/admin/health" element={<RequireAdmin><AdminHealthPage /></RequireAdmin>} />
         <Route path="/admin/monitoring" element={<RequireAdmin><Navigate to="/admin/health" replace /></RequireAdmin>} />
         <Route path="/admin/settings" element={<RequireAdmin><Navigate to="/admin/health" replace /></RequireAdmin>} />
-        <Route path="*" element={<Navigate to="/projects" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
   );

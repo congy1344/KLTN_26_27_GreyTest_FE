@@ -19,6 +19,10 @@ import {
   CreditCard,
   MessageSquare,
   Sparkles,
+  HelpCircle,
+  FileText,
+  ShieldCheck,
+  ChevronRight,
 } from 'lucide-react';
 import { AppShell } from '../../../shared/components/AppShell';
 import { useCancelSubscription, useCurrentUser, useUserQuota } from '../hooks/useAuth';
@@ -415,6 +419,64 @@ export function SettingsPage() {
                     </button>
                   )}
                 </div>
+              </div>
+            </div>
+
+            {/* Khối 3: Hỗ trợ & Pháp lý */}
+            <div className="rounded-base border border-border-default bg-neutral-primary-soft p-5">
+              <div className="mb-4">
+                <h2 className="text-base font-semibold text-heading font-display">
+                  {t('Hỗ trợ & Pháp lý', 'Support & Legal')}
+                </h2>
+                <p className="text-xs text-body-subtle mt-0.5">
+                  {t(
+                    'Xem tài liệu hướng dẫn sử dụng, điều khoản và chính sách bảo mật của hệ thống.',
+                    'View the user guide, terms of use, and privacy policy.'
+                  )}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {[
+                  {
+                    to: '/help',
+                    icon: HelpCircle,
+                    title: t('Hướng dẫn & Trợ giúp', 'Guide & Help'),
+                    desc: t('Quy trình sử dụng GreyTest & FAQ', 'GreyTest workflow & FAQ'),
+                  },
+                  {
+                    to: '/terms',
+                    icon: FileText,
+                    title: t('Điều khoản sử dụng', 'Terms of Use'),
+                    desc: t('Phạm vi hỗ trợ & quy định hệ thống', 'Supported scope & terms'),
+                  },
+                  {
+                    to: '/privacy',
+                    icon: ShieldCheck,
+                    title: t('Chính sách bảo mật', 'Privacy Policy'),
+                    desc: t('Quyền riêng tư & bảo vệ dữ liệu', 'Privacy & data protection'),
+                  },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      className="flex items-center justify-between gap-3 rounded-base border border-border-default bg-neutral-secondary-soft p-3 text-left transition-colors hover:border-border-default-strong hover:text-heading"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-neutral-secondary text-body-subtle">
+                          <Icon size={17} aria-hidden="true" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-heading truncate">{item.title}</div>
+                          <div className="text-xs text-body-subtle truncate">{item.desc}</div>
+                        </div>
+                      </div>
+                      <ChevronRight size={15} className="shrink-0 text-body-subtle" aria-hidden="true" />
+                    </Link>
+                  );
+                })}
               </div>
             </div>
 

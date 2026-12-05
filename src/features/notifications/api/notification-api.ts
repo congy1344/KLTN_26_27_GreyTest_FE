@@ -12,8 +12,16 @@ export interface UserNotification {
   read?: boolean;
 }
 
-export async function fetchUserNotifications(): Promise<UserNotification[]> {
-  const response = await apiClient.get<UserNotification[]>('/user/notifications');
+export interface FetchNotificationsParams {
+  before?: string;
+  limit?: number;
+}
+
+export async function fetchUserNotifications(params?: FetchNotificationsParams): Promise<UserNotification[]> {
+  const response = await apiClient.get<UserNotification[]>(
+    '/user/notifications',
+    params ? { params } : undefined
+  );
   return response.data;
 }
 

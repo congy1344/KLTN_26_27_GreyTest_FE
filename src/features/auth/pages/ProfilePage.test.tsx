@@ -545,4 +545,87 @@ describe('ProfilePage', () => {
       expect.any(Object)
     );
   });
+
+  it('scrolls to change-password form and focuses current password input when clicking Đổi mật khẩu', () => {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    const scrollIntoViewMock = vi.fn();
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      value: scrollIntoViewMock,
+      configurable: true,
+      writable: true,
+    });
+
+    try {
+      render(
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider>
+            <LanguageProvider>
+              <MemoryRouter>
+                <ProfilePage />
+              </MemoryRouter>
+            </LanguageProvider>
+          </ThemeProvider>
+        </QueryClientProvider>
+      );
+
+      expect(screen.queryByTestId('change-password-form')).not.toBeInTheDocument();
+
+      const dobInput = screen.getByLabelText('Ngày sinh');
+      const toggleBtn = screen.getByTestId('toggle-change-password-btn');
+      const saveBtn = screen.getByTestId('save-profile-btn');
+      expect(Boolean(dobInput.compareDocumentPosition(toggleBtn) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+
+      fireEvent.click(toggleBtn);
+
+      const form = screen.getByTestId('change-password-form');
+      expect(form).toBeInTheDocument();
+      expect(Boolean(toggleBtn.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+      expect(Boolean(form.compareDocumentPosition(saveBtn) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+      expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+      expect(screen.getByLabelText('Mật khẩu hiện tại')).toHaveFocus();
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(Element.prototype, 'scrollIntoView', originalDescriptor);
+      } else {
+        delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+      }
+    }
+  });
+
+  it('clears inputs and validation errors when closing and reopening change-password form', () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <LanguageProvider>
+            <MemoryRouter>
+              <ProfilePage />
+            </MemoryRouter>
+          </LanguageProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    );
+
+    const toggleBtn = screen.getByTestId('toggle-change-password-btn');
+    fireEvent.click(toggleBtn);
+
+    fireEvent.change(screen.getByLabelText('Mật khẩu hiện tại'), { target: { value: 'oldpass' } });
+    fireEvent.change(screen.getByLabelText('Mật khẩu mới'), { target: { value: '123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu mật khẩu mới' }));
+
+    expect(screen.getByTestId('new-password-error')).toBeInTheDocument();
+    expect(screen.getByTestId('confirm-password-error')).toBeInTheDocument();
+
+    // Đóng form đổi mật khẩu -> form ẩn hoàn toàn
+    fireEvent.click(toggleBtn);
+    expect(screen.queryByTestId('change-password-form')).not.toBeInTheDocument();
+
+    // Mở lại form -> tất cả ô nhập và lỗi đều được xóa sạch
+    fireEvent.click(toggleBtn);
+    expect(screen.getByLabelText('Mật khẩu hiện tại')).toHaveValue('');
+    expect(screen.getByLabelText('Mật khẩu mới')).toHaveValue('');
+    expect(screen.getByLabelText('Xác nhận mật khẩu mới')).toHaveValue('');
+    expect(screen.queryByTestId('current-password-error')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('new-password-error')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('confirm-password-error')).not.toBeInTheDocument();
+  });
 });
