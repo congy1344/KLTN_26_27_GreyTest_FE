@@ -100,6 +100,7 @@ export interface ChangePasswordRequest {
 
 export interface PasswordActionResponse {
   message: string;
+  token?: string | null;
 }
 
 export interface UpdateProfileRequest {

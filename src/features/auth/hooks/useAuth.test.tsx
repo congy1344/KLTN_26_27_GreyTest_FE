@@ -4,11 +4,12 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useAdminLogin, useGoogleLogin, useLogin, useLogout, useVerifyRegistration } from './useAuth';
-import { adminLogin, googleLogin, login, verifyRegistration } from '../api/auth-api';
+import { useAdminLogin, useChangePassword, useGoogleLogin, useLogin, useLogout, useVerifyRegistration } from './useAuth';
+import { adminLogin, changePassword, googleLogin, login, verifyRegistration } from '../api/auth-api';
 
 vi.mock('../api/auth-api', () => ({
   adminLogin: vi.fn(),
+  changePassword: vi.fn(),
   googleLogin: vi.fn(),
   login: vi.fn(),
   verifyRegistration: vi.fn(),
@@ -58,6 +59,23 @@ describe('auth session cache isolation', () => {
     await waitFor(() => expect(localStorage.getItem('greytest.token')).toBe('google-jwt'));
     expect(client.getQueryData(['projects'])).toBeUndefined();
     expect(client.getQueryData(['auth', 'me'])).toEqual(response.user);
+  });
+
+  it('updates stored token when changePassword returns a refreshed token', async () => {
+    const { wrapper } = setup();
+    localStorage.setItem('greytest.token', 'old-jwt');
+    vi.mocked(changePassword).mockResolvedValue({ message: 'Đổi mật khẩu thành công', token: 'refreshed-jwt' });
+    const { result } = renderHook(() => useChangePassword(), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        currentPassword: 'old-password',
+        newPassword: 'new-password-123',
+        confirmPassword: 'new-password-123',
+      });
+    });
+
+    expect(localStorage.getItem('greytest.token')).toBe('refreshed-jwt');
   });
 
   it('clears all user data when logging out', () => {

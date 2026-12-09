@@ -202,6 +202,11 @@ export function useResetPassword() {
 export function useChangePassword() {
   return useMutation({
     mutationFn: changePassword,
+    onSuccess: (data) => {
+      if (data.token) {
+        localStorage.setItem('greytest.token', data.token);
+      }
+    },
   });
 }
 
