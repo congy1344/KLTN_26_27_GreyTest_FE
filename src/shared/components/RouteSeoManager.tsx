@@ -98,6 +98,42 @@ export function resolveRouteSeo(pathname: string, t: Translator): RouteSeoMetada
     };
   }
 
+  if (path === '/about') {
+    return {
+      title: t('Về GreyTest | GreyTest', 'About GreyTest | GreyTest'),
+      description: t(
+        'Tìm hiểu triết lý kiểm thử Grey-box, kiến trúc phân tích tĩnh JavaParser, Human-in-the-Loop và nhóm phát triển GreyTest.',
+        'Learn about the Grey-box QA methodology, JavaParser static analysis architecture, Human-in-the-Loop workflow, and the GreyTest team.'
+      ),
+      noIndex: false,
+      canonicalPath: '/about',
+    };
+  }
+
+  if (path === '/security') {
+    return {
+      title: t('An toàn & Sandbox | GreyTest', 'Security & Sandbox | GreyTest'),
+      description: t(
+        'Cơ chế cô lập Docker Sandbox ngắt mạng, bảo vệ mã nguồn Java Spring Boot và giới hạn ngữ cảnh AI trong GreyTest.',
+        'How GreyTest isolates builds in an air-gapped Docker Sandbox, protects source code, and enforces scoped AI context.'
+      ),
+      noIndex: false,
+      canonicalPath: '/security',
+    };
+  }
+
+  if (path === '/contact') {
+    return {
+      title: t('Liên hệ & Hỗ trợ | GreyTest', 'Contact & Support | GreyTest'),
+      description: t(
+        'Kênh gửi phản hồi, báo lỗi kỹ thuật trong ứng dụng, tài liệu hướng dẫn và thông tin liên hệ nhóm phát triển GreyTest.',
+        'In-app feedback and bug reporting channels, user guides, and GreyTest project team information.'
+      ),
+      noIndex: false,
+      canonicalPath: '/contact',
+    };
+  }
+
   if (
     path === '/login' ||
     path === '/register' ||

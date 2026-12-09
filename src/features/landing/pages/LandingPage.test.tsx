@@ -21,14 +21,16 @@ function createQueryClient() {
   });
 }
 
-function renderPage() {
+function renderPage(initialEntry = '/') {
   const queryClient = createQueryClient();
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[initialEntry]}>
         <ThemeProvider>
           <LanguageProvider>
-            <LandingPage />
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+            </Routes>
           </LanguageProvider>
         </ThemeProvider>
       </MemoryRouter>
@@ -149,10 +151,118 @@ describe('LandingPage', () => {
     expect(pricingLink).toHaveAttribute('aria-current', 'location');
   });
 
+  it('renders the sliding nav pill and prevents intermediate scroll-spy flicker until manual scroll', () => {
+    renderPage();
+
+    const pill = screen.getByTestId('landing-nav-pill');
+    expect(pill).toBeInTheDocument();
+
+    const pricingLink = screen.getByRole('link', { name: 'Bảng giá' });
+    const howLink = screen.getByRole('link', { name: 'Cách hoạt động' });
+
+    const pricingEl = document.getElementById('pricing');
+    const howEl = document.getElementById('how-it-works');
+    if (pricingEl) {
+      Object.defineProperty(pricingEl, 'scrollIntoView', {
+        configurable: true,
+        writable: true,
+        value: vi.fn(),
+      });
+    }
+
+    if (howEl) {
+      vi.spyOn(howEl, 'getBoundingClientRect').mockReturnValue({
+        top: 60,
+        bottom: 560,
+        left: 0,
+        right: 1000,
+        width: 1000,
+        height: 500,
+        x: 0,
+        y: 60,
+        toJSON: () => ({}),
+      });
+    }
+    if (pricingEl) {
+      vi.spyOn(pricingEl, 'getBoundingClientRect').mockReturnValue({
+        top: 1200,
+        bottom: 1700,
+        left: 0,
+        right: 1000,
+        width: 1000,
+        height: 500,
+        x: 0,
+        y: 1200,
+        toJSON: () => ({}),
+      });
+    }
+
+    fireEvent.click(pricingLink);
+    expect(pricingLink).toHaveAttribute('aria-current', 'location');
+    expect(pricingEl?.scrollIntoView).toHaveBeenCalled();
+
+    // Sự kiện scroll trung gian trong lúc smooth scroll không làm nhảy highlight về mục trước đó
+    fireEvent.scroll(window);
+    expect(pricingLink).toHaveAttribute('aria-current', 'location');
+    expect(howLink).not.toHaveAttribute('aria-current');
+
+    // Khi người dùng cuộn thủ công bằng wheel, khóa scroll-spy được mở lại ngay
+    fireEvent.wheel(window);
+    fireEvent.scroll(window);
+    expect(howLink).toHaveAttribute('aria-current', 'location');
+    expect(pricingLink).not.toHaveAttribute('aria-current');
+  });
+
+  it('renders the multi-column public footer with product, resource, and legal links', () => {
+    renderPage();
+
+    expect(screen.getByRole('link', { name: 'Quy trình hoạt động' })).toHaveAttribute('href', '/#how-it-works');
+    expect(screen.getByRole('link', { name: 'Gói dịch vụ & Bảng giá' })).toHaveAttribute('href', '/#pricing');
+    expect(screen.getByRole('link', { name: 'Hướng dẫn sử dụng' })).toHaveAttribute('href', '/help');
+    expect(screen.getByRole('link', { name: 'An toàn & Sandbox' })).toHaveAttribute('href', '/security');
+    expect(screen.getByRole('link', { name: 'Về GreyTest' })).toHaveAttribute('href', '/about');
+    expect(screen.getByRole('link', { name: 'Liên hệ & Hỗ trợ' })).toHaveAttribute('href', '/contact');
+    expect(screen.getByRole('link', { name: 'Điều khoản sử dụng' })).toHaveAttribute('href', '/terms');
+    expect(screen.getByRole('link', { name: 'Chính sách bảo mật' })).toHaveAttribute('href', '/privacy');
+  });
+
+  it('syncs active section from initial hash and re-scrolls when clicking a footer hash link after nav selection', () => {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
+    const scrollIntoViewMock = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      writable: true,
+      value: scrollIntoViewMock,
+    });
+
+    try {
+      renderPage('/#pricing');
+
+      const pricingNavLink = screen.getByRole('link', { name: 'Bảng giá' });
+      const faqNavLink = screen.getByRole('link', { name: 'Hỏi đáp' });
+      expect(pricingNavLink).toHaveAttribute('aria-current', 'location');
+      expect(scrollIntoViewMock).toHaveBeenCalledTimes(1);
+
+      // Chọn mục khác trên thanh nav (dùng replaceState), sau đó bấm lại link /#pricing ở footer
+      fireEvent.click(faqNavLink);
+      expect(faqNavLink).toHaveAttribute('aria-current', 'location');
+
+      fireEvent.click(screen.getByRole('link', { name: 'Gói dịch vụ & Bảng giá' }));
+      expect(pricingNavLink).toHaveAttribute('aria-current', 'location');
+      expect(scrollIntoViewMock).toHaveBeenCalledTimes(3);
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', originalDescriptor);
+      } else {
+        delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+      }
+    }
+  });
+
   it('renders the FAQ section and toggles accordion items', () => {
     renderPage();
 
-    expect(screen.getByRole('link', { name: 'FAQ' })).toHaveAttribute('href', '#faq');
+    expect(screen.getByRole('link', { name: 'Hỏi đáp' })).toHaveAttribute('href', '#faq');
     expect(screen.getByRole('heading', { level: 2, name: 'Câu hỏi thường gặp' })).toBeVisible();
 
     const firstQuestion = screen.getByRole('button', { name: 'GreyTest hỗ trợ loại dự án nào?' });

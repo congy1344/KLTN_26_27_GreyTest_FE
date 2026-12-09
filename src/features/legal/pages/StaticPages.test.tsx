@@ -10,12 +10,15 @@ import { ForbiddenPage, NotFoundPage } from '../../../shared/pages/ErrorStatusPa
 import { HelpPage } from './HelpPage';
 import { PrivacyPage } from './PrivacyPage';
 import { TermsPage } from './TermsPage';
+import { AboutPage } from './AboutPage';
+import { SecurityPage } from './SecurityPage';
+import { ContactPage } from './ContactPage';
 
-function renderWithProviders(ui: React.ReactElement) {
+function renderWithProviders(ui: React.ReactElement, initialEntry = '/') {
   return render(
     <ThemeProvider>
       <LanguageProvider>
-        <MemoryRouter>{ui}</MemoryRouter>
+        <MemoryRouter initialEntries={[initialEntry]}>{ui}</MemoryRouter>
       </LanguageProvider>
     </ThemeProvider>
   );
@@ -150,5 +153,59 @@ describe('Public guide, legal & error pages', () => {
     expect(thirdLink).not.toHaveAttribute('aria-current', 'location');
 
     vi.restoreAllMocks();
+  });
+
+  it('renders AboutPage with Grey-box comparison, architecture highlights, and public footer', () => {
+    renderWithProviders(<AboutPage />, '/about');
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'AI QA Agent theo hướng Grey-box cho dự án Java Spring Boot' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Vì sao chọn hướng tiếp cận Grey-box?' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Năng lực kỹ thuật cốt lõi' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Xem hướng dẫn 7 bước' })).toHaveAttribute('href', '/help');
+    expect(screen.getByRole('link', { name: 'Bắt đầu miễn phí' })).toHaveAttribute('href', '/register');
+    const publicNav = screen.getByRole('navigation', { name: 'Điều hướng công khai' });
+    expect(publicNav).toBeInTheDocument();
+    expect(publicNav.querySelector('a[href="/about"]')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Chính sách bảo mật' })).toHaveAttribute('href', '/privacy');
+
+    cleanup();
+    localStorage.setItem('greytest.token', 'token');
+    renderWithProviders(<AboutPage />, '/about');
+    expect(screen.getByRole('link', { name: 'Mở dự án của tôi' })).toHaveAttribute('href', '/projects');
+    expect(screen.getByRole('link', { name: 'Quản lý dự án' })).toHaveAttribute('href', '/projects');
+    expect(screen.getByRole('link', { name: 'Tạo dự án mới' })).toHaveAttribute('href', '/projects/new');
+    expect(screen.getByRole('link', { name: 'Phản hồi & Báo lỗi' })).toHaveAttribute('href', '/settings?tab=feedback');
+  });
+
+  it('renders SecurityPage with TOC and sandbox boundaries without exposing internal implementation details', () => {
+    renderWithProviders(<SecurityPage />);
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'An toàn dữ liệu & Docker Sandbox' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Mục lục trang' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Docker Sandbox cô lập/i })).toHaveAttribute('href', '#sandbox-isolation');
+    expect(screen.getByRole('heading', { name: '1. Biên dịch & chạy kiểm thử trong Docker Sandbox' })).toBeInTheDocument();
+    expect(screen.queryByText(/AES-256-GCM/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/POSIX 0700/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Layer 7 WAF/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/user_activity_log/i)).not.toBeInTheDocument();
+  });
+
+  it('renders ContactPage with support channels adapted to authentication state', () => {
+    renderWithProviders(<ContactPage />);
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Liên hệ & Hỗ trợ kỹ thuật GreyTest' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Đăng nhập để gửi phản hồi' })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: 'Tìm hiểu về GreyTest' })).toHaveAttribute('href', '/about');
+
+    cleanup();
+    localStorage.setItem('greytest.token', 'token');
+    renderWithProviders(<ContactPage />);
+    expect(screen.getByRole('link', { name: 'Mở mục Phản hồi' })).toHaveAttribute('href', '/settings?tab=feedback');
   });
 });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -27,13 +27,27 @@ const updateProfileMutationMock = vi.hoisted(() => ({
 }));
 
 vi.mock('../hooks/useAuth', () => ({
-  useCurrentUser: vi.fn(),
-  useUserQuota: vi.fn(),
+  useCurrentUser: vi.fn(() => ({ data: undefined, isLoading: false })),
+  useUserQuota: vi.fn(() => ({ data: undefined, isLoading: false })),
   useLogout: vi.fn(() => vi.fn()),
   useCancelSubscription: vi.fn(() => ({ isPending: false, isError: false, isSuccess: false, reset: vi.fn(), mutate: vi.fn() })),
   useChangePassword: vi.fn(() => changePasswordMutationMock),
   useUpdateProfile: vi.fn(() => updateProfileMutationMock),
 }));
+
+function renderProfilePage(queryClient: QueryClient) {
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <LanguageProvider>
+          <MemoryRouter initialEntries={['/profile']}>
+            <ProfilePage />
+          </MemoryRouter>
+        </LanguageProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
+  );
+}
 
 describe('ProfilePage', () => {
   let queryClient: QueryClient;
@@ -50,15 +64,78 @@ describe('ProfilePage', () => {
       dispatchEvent: vi.fn(),
     }));
 
-    queryClient = new QueryClient();
+    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     vi.clearAllMocks();
+    vi.mocked(authHooks.useUserQuota).mockReturnValue({ data: undefined, isLoading: false } as any);
   });
 
   afterEach(() => {
     cleanup();
+    queryClient.clear();
   });
 
-  it('renders FREE user information, quota progress, and allows opening upgrade modal', () => {
+  it('renders identity header without duplicate role text, tier badge, and link to subscription settings', () => {
+    vi.mocked(authHooks.useCurrentUser).mockReturnValue({
+      data: {
+        id: 1,
+        email: 'chuti@example.com',
+        fullName: 'Nguyen ChuTi_Store Tien',
+        phoneNumber: '0912345678',
+        gender: 'MALE',
+        dateOfBirth: '2002-05-15',
+        role: 'USER',
+        tier: 'FREE',
+      },
+      isLoading: false,
+    } as any);
+
+    const { rerender } = renderProfilePage(queryClient);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Hồ sơ cá nhân' })).toBeInTheDocument();
+    expect(screen.getByText('Tài khoản FREE')).toBeInTheDocument();
+
+    const subscriptionLink = screen.getByRole('link', { name: /Quản lý gói & Hạn mức/i });
+    expect(subscriptionLink).toHaveAttribute('href', '/settings?tab=subscription');
+
+    const profileSection = screen.getByTestId('edit-profile-section');
+    expect(within(profileSection).getByText('Nguyen ChuTi_Store Tien')).toBeInTheDocument();
+    expect(within(profileSection).getByText('chuti@example.com')).toBeInTheDocument();
+    expect(within(profileSection).getByText('0912345678')).toBeInTheDocument();
+    expect(within(profileSection).getByText('15/05/2002')).toBeInTheDocument();
+
+    // Chỉ có 1 Tag vai trò, không lặp lại text "Thành viên"
+    expect(within(profileSection).getByText('Người dùng')).toBeInTheDocument();
+    expect(within(profileSection).queryByText('Thành viên')).not.toBeInTheDocument();
+
+    // Với tài khoản ADMIN, "Quản trị viên" chỉ xuất hiện 1 lần ở Tag vai trò cạnh tên
+    vi.mocked(authHooks.useCurrentUser).mockReturnValue({
+      data: {
+        id: 2,
+        email: 'admin@example.com',
+        fullName: 'Admin User',
+        role: 'ADMIN',
+        tier: 'PRO',
+      },
+      isLoading: false,
+    } as any);
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <LanguageProvider>
+            <MemoryRouter initialEntries={['/profile']}>
+              <ProfilePage />
+            </MemoryRouter>
+          </LanguageProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    );
+
+    expect(screen.getByText('Tài khoản PRO')).toBeInTheDocument();
+    expect(within(screen.getByTestId('edit-profile-section')).getAllByText('Quản trị viên')).toHaveLength(1);
+  });
+
+  it('does not render duplicated quota progress, tier pricing cards, upgrade modal button, or payment history', () => {
     vi.mocked(authHooks.useCurrentUser).mockReturnValue({
       data: {
         id: 1,
@@ -83,376 +160,23 @@ describe('ProfilePage', () => {
       isLoading: false,
     } as any);
 
-    render(
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <LanguageProvider>
-            <MemoryRouter>
-              <ProfilePage />
-            </MemoryRouter>
-          </LanguageProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
-    );
-
-    // Kiểm tra thông tin người dùng
-    expect(screen.getAllByText('Nguyen ChuTi_Store Tien').length).toBeGreaterThan(0);
-    expect(screen.getByText('chuti@example.com')).toBeInTheDocument();
-    expect(screen.getAllByText('Tài khoản FREE').length).toBeGreaterThan(0);
-
-    // Kiểm tra thông tin Quota
-    expect(screen.getByText('25')).toBeInTheDocument();
-    expect(screen.getByText('25%')).toBeInTheDocument();
-    expect(screen.getByText('75')).toBeInTheDocument();
-
-    // Kiểm tra hiển thị ngày chu kỳ
-    expect(screen.getByText('1/10/2026')).toBeInTheDocument();
-    expect(screen.getByText('1/11/2026')).toBeInTheDocument();
-
-    // Kiểm tra hiển thị nút Nâng cấp
-    expect(screen.queryByText('10.000đ')).not.toBeInTheDocument();
-    expect(screen.queryByText('20.000đ')).not.toBeInTheDocument();
-    expect(screen.queryByText('Sinh tối đa 2 batch đồng thời')).not.toBeInTheDocument();
-    expect(screen.queryByText('Sinh tối đa 4 batch đồng thời')).not.toBeInTheDocument();
-    expect(screen.queryByText('Sinh tối đa 8 batch đồng thời')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Lịch sử thanh toán/i })).toBeInTheDocument();
-    const upgradeBtns = screen.getAllByRole('button', { name: /Nâng cấp/i });
-    expect(upgradeBtns.length).toBeGreaterThan(0);
-
-    // Ban đầu chưa có tiêu đề modal trong DOM
-    expect(screen.queryByText('Chọn gói mở rộng hạn mức AI')).not.toBeInTheDocument();
-
-    // Click nút nâng cấp -> mở modal
-    fireEvent.click(upgradeBtns[0]);
-    expect(screen.getByText('Chọn gói mở rộng hạn mức AI')).toBeInTheDocument();
-  });
-
-  it('renders PRO user information with PRO badge and no upgrade button', () => {
-    vi.mocked(authHooks.useCurrentUser).mockReturnValue({
-      data: {
-        id: 2,
-        email: 'pro_user@example.com',
-        fullName: 'Nguyen Van Pro',
-        role: 'ADMIN',
-        tier: 'PRO',
-      },
-      isLoading: false,
-    } as any);
-
-    vi.mocked(authHooks.useUserQuota).mockReturnValue({
-      data: {
-        tier: 'PRO',
-        limit: 300,
-        used: 120,
-        remaining: 180,
-        periodStart: '2026-10-01',
-        resetDate: '2026-10-08',
-        exceeded: false,
-      },
-      isLoading: false,
-    } as any);
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <LanguageProvider>
-            <MemoryRouter>
-              <ProfilePage />
-            </MemoryRouter>
-          </LanguageProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
-    );
-
-    expect(screen.getAllByText('Nguyen Van Pro').length).toBeGreaterThan(0);
-    expect(screen.getByText('pro_user@example.com')).toBeInTheDocument();
-    expect(screen.getAllByText('Tài khoản PRO').length).toBeGreaterThan(0);
-    expect(screen.getByText('120')).toBeInTheDocument();
-    expect(screen.getByText('180')).toBeInTheDocument();
-    expect(screen.getByText('40%')).toBeInTheDocument();
-
-    // Kiểm tra hiển thị Thời hạn gói, Ngày đăng ký và Ngày hết hạn đối với gói trả phí PRO
-    expect(screen.getAllByText('1/10/2026').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('8/10/2026').length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Thời hạn gói:/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Theo chu kỳ đăng ký \(cần gia hạn khi hết hạn\)/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/Ngày đăng ký:/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Ngày hết hạn:/i).length).toBeGreaterThan(0);
-
-    // Đối với Pro, không có nút kêu gọi nâng cấp
-    expect(screen.queryByRole('button', { name: /^Nâng cấp gói$/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/Gói PRO cao cấp nhất đang hoạt động/i)).toBeInTheDocument();
-  });
-
-  it('hides deactivated tier packages when admin pauses them', () => {
-    vi.mocked(authHooks.useCurrentUser).mockReturnValue({
-      data: {
-        id: 1,
-        email: 'chuti@example.com',
-        fullName: 'Nguyen ChuTi_Store Tien',
-        role: 'USER',
-        tier: 'FREE',
-      },
-      isLoading: false,
-    } as any);
-
-    vi.mocked(authHooks.useUserQuota).mockReturnValue({
-      data: {
-        tier: 'FREE',
-        limit: 100,
-        used: 20,
-        remaining: 80,
-        periodStart: '2026-11-01',
-        resetDate: '2026-12-01',
-        exceeded: false,
-      },
-      isLoading: false,
-    } as any);
-
-    // Seed query cache with only FREE and PRO (PLUS is deactivated by admin)
-    queryClient.setQueryData(['public-tier-packages'], [
-      { code: 'FREE', name: 'Gói Miễn Phí (FREE)', price: 0, cycle: 'MONTHLY', quotaLimit: 100, batchConcurrency: 2, features: [], description: '', active: true },
-      { code: 'PRO', name: 'Gói Chuyên Nghiệp (PRO)', price: 20000, cycle: 'MONTHLY', quotaLimit: 300, batchConcurrency: 4, features: [], description: '', active: true },
-    ]);
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <LanguageProvider>
-            <MemoryRouter>
-              <ProfilePage />
-            </MemoryRouter>
-          </LanguageProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
-    );
-
-    // FREE and PRO should be present
-    expect(screen.getByText(/Gói Miễn Phí/i)).toBeInTheDocument();
-    expect(screen.getByText(/Gói Chuyên Nghiệp/i)).toBeInTheDocument();
-
-    // PLUS was deactivated/paused by Admin -> MUST NOT be in the document
-    expect(screen.queryByText(/Gói Tiêu Chuẩn/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Nâng cấp PLUS/i)).not.toBeInTheDocument();
-  });
-
-  it('keeps current FREE package visible when FREE is paused by admin', () => {
-    vi.mocked(authHooks.useCurrentUser).mockReturnValue({
-      data: {
-        id: 1,
-        email: 'admin@gmail.com',
-        fullName: 'GreyTest Administrator',
-        role: 'ADMIN',
-        tier: 'FREE',
-      },
-      isLoading: false,
-    } as any);
-
-    vi.mocked(authHooks.useUserQuota).mockReturnValue({
-      data: {
-        tier: 'FREE',
-        limit: 50,
-        used: 0,
-        remaining: 50,
-        periodStart: '2026-11-01',
-        resetDate: '2026-12-01',
-        exceeded: false,
-      },
-      isLoading: false,
-    } as any);
-
-    // Only PLUS and PRO are active in public packages (FREE is paused by admin)
-    queryClient.setQueryData(['public-tier-packages'], [
-      { code: 'PLUS', name: 'Gói Tiêu Chuẩn (PLUS)', price: 10000, cycle: 'WEEKLY', quotaLimit: 200, batchConcurrency: 3, features: [], description: '', active: true },
-      { code: 'PRO', name: 'Gói Chuyên Nghiệp (PRO)', price: 20000, cycle: 'MONTHLY', quotaLimit: 300, batchConcurrency: 4, features: [], description: '', active: true },
-    ]);
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <LanguageProvider>
-            <MemoryRouter>
-              <ProfilePage />
-            </MemoryRouter>
-          </LanguageProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
-    );
-
-    // FREE MUST STILL BE VISIBLE because the user is currently on FREE tier!
-    expect(screen.getByText(/GÓI MIỄN PHÍ/i)).toBeInTheDocument();
-    expect(screen.getByText('Gói hiện tại')).toBeInTheDocument();
-    expect(screen.getByText(/Đang sử dụng/i)).toBeInTheDocument();
-    expect(screen.getByText(/Đang tạm dừng áp dụng cho người dùng mới/i)).toBeInTheDocument();
-
-    // The other active packages must also be visible
-    expect(screen.getByText(/Gói Tiêu Chuẩn/i)).toBeInTheDocument();
-    expect(screen.getByText(/Gói Chuyên Nghiệp/i)).toBeInTheDocument();
-  });
-
-  it('keeps current PLUS package visible and disables renewal when PLUS is paused by admin', () => {
-    vi.mocked(authHooks.useCurrentUser).mockReturnValue({
-      data: {
-        id: 2,
-        email: 'plus_user@example.com',
-        fullName: 'Plus Member',
-        role: 'USER',
-        tier: 'PLUS',
-      },
-      isLoading: false,
-    } as any);
-
-    vi.mocked(authHooks.useUserQuota).mockReturnValue({
-      data: {
-        tier: 'PLUS',
-        limit: 200,
-        used: 50,
-        remaining: 150,
-        periodStart: '2026-11-01',
-        resetDate: '2026-12-01',
-        exceeded: false,
-      },
-      isLoading: false,
-    } as any);
-
-    // Only FREE and PRO are active in public packages (PLUS is paused by admin)
-    queryClient.setQueryData(['public-tier-packages'], [
-      { code: 'FREE', name: 'Gói Miễn Phí (FREE)', price: 0, cycle: 'MONTHLY', quotaLimit: 100, batchConcurrency: 2, features: [], description: '', active: true },
-      { code: 'PRO', name: 'Gói Chuyên Nghiệp (PRO)', price: 20000, cycle: 'MONTHLY', quotaLimit: 300, batchConcurrency: 4, features: [], description: '', active: true },
-    ]);
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <LanguageProvider>
-            <MemoryRouter>
-              <ProfilePage />
-            </MemoryRouter>
-          </LanguageProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
-    );
-
-    // PLUS MUST STILL BE VISIBLE for the PLUS user!
-    expect(screen.getByText(/Gói Tiêu Chuẩn \(PLUS\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Gói PLUS đang hoạt động/i)).toBeInTheDocument();
-    expect(screen.getByText(/Gói này đang tạm dừng đăng ký mới\/gia hạn/i)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Gia hạn thêm gói PLUS/i })).not.toBeInTheDocument();
-  });
-
-  it('keeps current PRO package visible and disables renewal when PRO is paused by admin', () => {
-    vi.mocked(authHooks.useCurrentUser).mockReturnValue({
-      data: {
-        id: 3,
-        email: 'pro-user@example.com',
-        fullName: 'Pro User',
-        role: 'USER',
-        tier: 'PRO',
-      },
-      isLoading: false,
-    } as any);
-
-    vi.mocked(authHooks.useUserQuota).mockReturnValue({
-      data: {
-        tier: 'PRO',
-        limit: 300,
-        used: 12,
-        remaining: 288,
-        periodStart: '2026-11-01',
-        resetDate: '2026-12-01',
-        exceeded: false,
-      },
-      isLoading: false,
-    } as any);
-
-    // Only FREE and PLUS are active in public packages (PRO is paused by admin)
     queryClient.setQueryData(['public-tier-packages'], [
       { code: 'FREE', name: 'Gói Miễn Phí (FREE)', price: 0, cycle: 'MONTHLY', quotaLimit: 100, batchConcurrency: 2, features: [], description: '', active: true },
       { code: 'PLUS', name: 'Gói Tiêu Chuẩn (PLUS)', price: 10000, cycle: 'WEEKLY', quotaLimit: 200, batchConcurrency: 3, features: [], description: '', active: true },
+      { code: 'PRO', name: 'Gói Chuyên Nghiệp (PRO)', price: 20000, cycle: 'MONTHLY', quotaLimit: 300, batchConcurrency: 4, features: [], description: '', active: true },
     ]);
 
-    render(
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <LanguageProvider>
-            <MemoryRouter>
-              <ProfilePage />
-            </MemoryRouter>
-          </LanguageProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
-    );
+    const { container } = renderProfilePage(queryClient);
+    const main = screen.getByRole('main');
 
-    // PRO MUST STILL BE VISIBLE for the PRO user!
-    expect(screen.getByText(/Gói Chuyên Nghiệp \(PRO\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Gói PRO cao cấp nhất đang hoạt động/i)).toBeInTheDocument();
-    expect(screen.getByText(/Gói này đang tạm dừng đăng ký mới\/gia hạn/i)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Gia hạn thêm gói PRO/i })).not.toBeInTheDocument();
-  });
-
-  it('allows user to open change password form, validates live regex, and submits new password', () => {
-    vi.mocked(authHooks.useCurrentUser).mockReturnValue({
-      data: {
-        id: 1,
-        email: 'user@gmail.com',
-        fullName: 'Nguyen Van A',
-        role: 'USER',
-        tier: 'FREE',
-      },
-      isLoading: false,
-    } as any);
-
-    vi.mocked(authHooks.useUserQuota).mockReturnValue({
-      data: {
-        tier: 'FREE',
-        limit: 100,
-        used: 10,
-        remaining: 90,
-        periodStart: '2026-11-01',
-        resetDate: '2026-12-01',
-        exceeded: false,
-      },
-      isLoading: false,
-    } as any);
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <LanguageProvider>
-            <MemoryRouter>
-              <ProfilePage />
-            </MemoryRouter>
-          </LanguageProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
-    );
-
-    fireEvent.click(screen.getByTestId('toggle-change-password-btn'));
-    expect(screen.getByTestId('change-password-form')).toBeInTheDocument();
-
-    const currentPwdInput = screen.getByLabelText('Mật khẩu hiện tại');
-    const newPwdInput = screen.getByLabelText('Mật khẩu mới');
-    const confirmPwdInput = screen.getByLabelText('Xác nhận mật khẩu mới');
-
-    fireEvent.change(currentPwdInput, { target: { value: 'OldPass123' } });
-    fireEvent.change(newPwdInput, { target: { value: 'bad pass' } });
-    expect(screen.getByTestId('new-password-error')).toHaveTextContent(/không được chứa khoảng trắng/i);
-
-    fireEvent.change(newPwdInput, { target: { value: 'NewPass456' } });
-    fireEvent.change(confirmPwdInput, { target: { value: 'Mismatch456' } });
-    expect(screen.getByTestId('confirm-password-error')).toHaveTextContent(/không khớp/i);
-
-    fireEvent.change(confirmPwdInput, { target: { value: 'NewPass456' } });
-    fireEvent.submit(screen.getByTestId('change-password-form'));
-
-    expect(changePasswordMutationMock.mutate).toHaveBeenCalledWith(
-      {
-        currentPassword: 'OldPass123',
-        newPassword: 'NewPass456',
-        confirmPassword: 'NewPass456',
-      },
-      expect.any(Object)
-    );
+    expect(within(main).queryByRole('heading', { name: /Hạn mức sử dụng|Hạn mức gọi AI/i })).not.toBeInTheDocument();
+    expect(within(main).queryByText(/Còn lại:/i)).not.toBeInTheDocument();
+    expect(within(main).queryByText(/Đã sử dụng:/i)).not.toBeInTheDocument();
+    expect(within(main).queryByText(/Các gói dịch vụ GreyTest/i)).not.toBeInTheDocument();
+    expect(container.querySelector('[data-tier]')).not.toBeInTheDocument();
+    expect(within(main).queryByRole('button', { name: /Nâng cấp/i })).not.toBeInTheDocument();
+    expect(within(main).queryByRole('heading', { name: /Lịch sử thanh toán/i })).not.toBeInTheDocument();
+    expect(within(main).queryByRole('button', { name: /Hủy gói/i })).not.toBeInTheDocument();
   });
 
   it('allows editing user full name and saves changes via useUpdateProfile', () => {
@@ -467,35 +191,11 @@ describe('ProfilePage', () => {
       isLoading: false,
     } as any);
 
-    vi.mocked(authHooks.useUserQuota).mockReturnValue({
-      data: {
-        tier: 'PRO',
-        limit: 300,
-        used: 10,
-        remaining: 290,
-        periodStart: '2026-11-01',
-        resetDate: '2026-12-01',
-        exceeded: false,
-      },
-      isLoading: false,
-    } as any);
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <LanguageProvider>
-            <MemoryRouter>
-              <ProfilePage />
-            </MemoryRouter>
-          </LanguageProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
-    );
+    renderProfilePage(queryClient);
 
     const nameInput = screen.getByLabelText('Họ và tên');
     expect(nameInput).toHaveValue('Khai Tien Nguyen');
 
-    // Chỉnh sửa họ tên
     fireEvent.change(nameInput, { target: { value: 'Nguyen Van Khai Tien' } });
     expect(nameInput).toHaveValue('Nguyen Van Khai Tien');
 
@@ -510,17 +210,18 @@ describe('ProfilePage', () => {
   });
 
   it('allows editing additional profile fields (phone, gender, dateOfBirth) and saves changes', () => {
-    render(
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <LanguageProvider>
-            <MemoryRouter>
-              <ProfilePage />
-            </MemoryRouter>
-          </LanguageProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
-    );
+    vi.mocked(authHooks.useCurrentUser).mockReturnValue({
+      data: {
+        id: 1,
+        email: 'khaitien600@gmail.com',
+        fullName: 'Khai Tien Nguyen',
+        role: 'USER',
+        tier: 'PRO',
+      },
+      isLoading: false,
+    } as any);
+
+    renderProfilePage(queryClient);
 
     const phoneInput = screen.getByLabelText('Số điện thoại');
     const genderSelect = screen.getByLabelText('Giới tính');
@@ -546,7 +247,137 @@ describe('ProfilePage', () => {
     );
   });
 
+  it('preserves dirty non-fullName field edits across background user refetch and resets dirty state on save', () => {
+    const initialUser = {
+      id: 1,
+      email: 'khaitien600@gmail.com',
+      fullName: 'Khai Tien Nguyen',
+      phoneNumber: '0900000001',
+      gender: 'MALE',
+      dateOfBirth: '2000-01-01',
+      role: 'USER',
+      tier: 'FREE',
+    };
+
+    vi.mocked(authHooks.useCurrentUser).mockReturnValue({
+      data: initialUser,
+      isLoading: false,
+    } as any);
+
+    const { rerender } = renderProfilePage(queryClient);
+
+    // Người dùng chỉ sửa các trường không phải fullName
+    fireEvent.change(screen.getByLabelText('Số điện thoại'), { target: { value: '0912345678' } });
+    fireEvent.click(screen.getByLabelText('Giới tính'));
+    fireEvent.click(screen.getByRole('option', { name: 'Nữ' }));
+    fireEvent.change(screen.getByLabelText('Ngày sinh'), { target: { value: '2001-02-03' } });
+
+    // Giả lập React Query background refetch trả về reference user mới với dữ liệu cũ trên server
+    vi.mocked(authHooks.useCurrentUser).mockReturnValue({
+      data: { ...initialUser },
+      isLoading: false,
+    } as any);
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <LanguageProvider>
+            <MemoryRouter initialEntries={['/profile']}>
+              <ProfilePage />
+            </MemoryRouter>
+          </LanguageProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    );
+
+    expect(screen.getByLabelText('Số điện thoại')).toHaveValue('0912345678');
+    expect(screen.getByLabelText('Ngày sinh')).toHaveValue('2001-02-03');
+
+    // Submit thành công -> onSuccess đồng bộ lại và xóa trạng thái dirty
+    updateProfileMutationMock.mutate.mockImplementationOnce((payload, options) => {
+      options?.onSuccess?.({ ...initialUser, ...payload });
+    });
+
+    fireEvent.click(screen.getByTestId('save-profile-btn'));
+    expect(updateProfileMutationMock.mutate).toHaveBeenCalledWith(
+      {
+        fullName: 'Khai Tien Nguyen',
+        phoneNumber: '0912345678',
+        gender: 'FEMALE',
+        dateOfBirth: '2001-02-03',
+      },
+      expect.any(Object)
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Cập nhật thông tin cá nhân thành công!');
+  });
+
+  it('renders independent security section below save-profile-btn, validates live regex, and submits new password', () => {
+    vi.mocked(authHooks.useCurrentUser).mockReturnValue({
+      data: {
+        id: 1,
+        email: 'user@gmail.com',
+        fullName: 'Nguyen Van A',
+        role: 'USER',
+        tier: 'FREE',
+      },
+      isLoading: false,
+    } as any);
+
+    renderProfilePage(queryClient);
+
+    const editSection = screen.getByTestId('edit-profile-section');
+    const securitySection = screen.getByTestId('security-section');
+    const saveBtn = screen.getByTestId('save-profile-btn');
+    const toggleBtn = screen.getByTestId('toggle-change-password-btn');
+
+    expect(editSection).toContainElement(saveBtn);
+    expect(securitySection).toContainElement(toggleBtn);
+    expect(editSection).not.toContainElement(toggleBtn);
+    expect(Boolean(saveBtn.compareDocumentPosition(securitySection) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+
+    fireEvent.click(toggleBtn);
+    const form = screen.getByTestId('change-password-form');
+    expect(securitySection).toContainElement(form);
+    expect(editSection).not.toContainElement(form);
+    expect(Boolean(saveBtn.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+
+    const currentPwdInput = screen.getByLabelText('Mật khẩu hiện tại');
+    const newPwdInput = screen.getByLabelText('Mật khẩu mới');
+    const confirmPwdInput = screen.getByLabelText('Xác nhận mật khẩu mới');
+
+    fireEvent.change(currentPwdInput, { target: { value: 'OldPass123' } });
+    fireEvent.change(newPwdInput, { target: { value: 'bad pass' } });
+    expect(screen.getByTestId('new-password-error')).toHaveTextContent(/không được chứa khoảng trắng/i);
+
+    fireEvent.change(newPwdInput, { target: { value: 'NewPass456' } });
+    fireEvent.change(confirmPwdInput, { target: { value: 'Mismatch456' } });
+    expect(screen.getByTestId('confirm-password-error')).toHaveTextContent(/không khớp/i);
+
+    fireEvent.change(confirmPwdInput, { target: { value: 'NewPass456' } });
+    fireEvent.submit(form);
+
+    expect(changePasswordMutationMock.mutate).toHaveBeenCalledWith(
+      {
+        currentPassword: 'OldPass123',
+        newPassword: 'NewPass456',
+        confirmPassword: 'NewPass456',
+      },
+      expect.any(Object)
+    );
+  });
+
   it('scrolls to change-password form and focuses current password input when clicking Đổi mật khẩu', () => {
+    vi.mocked(authHooks.useCurrentUser).mockReturnValue({
+      data: {
+        id: 1,
+        email: 'user@gmail.com',
+        fullName: 'Nguyen Van A',
+        role: 'USER',
+        tier: 'FREE',
+      },
+      isLoading: false,
+    } as any);
+
     const originalDescriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
     const scrollIntoViewMock = vi.fn();
     Object.defineProperty(Element.prototype, 'scrollIntoView', {
@@ -556,31 +387,20 @@ describe('ProfilePage', () => {
     });
 
     try {
-      render(
-        <QueryClientProvider client={queryClient}>
-          <ThemeProvider>
-            <LanguageProvider>
-              <MemoryRouter>
-                <ProfilePage />
-              </MemoryRouter>
-            </LanguageProvider>
-          </ThemeProvider>
-        </QueryClientProvider>
-      );
+      renderProfilePage(queryClient);
 
       expect(screen.queryByTestId('change-password-form')).not.toBeInTheDocument();
 
-      const dobInput = screen.getByLabelText('Ngày sinh');
       const toggleBtn = screen.getByTestId('toggle-change-password-btn');
       const saveBtn = screen.getByTestId('save-profile-btn');
-      expect(Boolean(dobInput.compareDocumentPosition(toggleBtn) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+      expect(Boolean(saveBtn.compareDocumentPosition(toggleBtn) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
 
       fireEvent.click(toggleBtn);
 
       const form = screen.getByTestId('change-password-form');
       expect(form).toBeInTheDocument();
+      expect(Boolean(saveBtn.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
       expect(Boolean(toggleBtn.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
-      expect(Boolean(form.compareDocumentPosition(saveBtn) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
       expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
       expect(screen.getByLabelText('Mật khẩu hiện tại')).toHaveFocus();
     } finally {
@@ -593,17 +413,18 @@ describe('ProfilePage', () => {
   });
 
   it('clears inputs and validation errors when closing and reopening change-password form', () => {
-    render(
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <LanguageProvider>
-            <MemoryRouter>
-              <ProfilePage />
-            </MemoryRouter>
-          </LanguageProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
-    );
+    vi.mocked(authHooks.useCurrentUser).mockReturnValue({
+      data: {
+        id: 1,
+        email: 'user@gmail.com',
+        fullName: 'Nguyen Van A',
+        role: 'USER',
+        tier: 'FREE',
+      },
+      isLoading: false,
+    } as any);
+
+    renderProfilePage(queryClient);
 
     const toggleBtn = screen.getByTestId('toggle-change-password-btn');
     fireEvent.click(toggleBtn);
@@ -615,11 +436,9 @@ describe('ProfilePage', () => {
     expect(screen.getByTestId('new-password-error')).toBeInTheDocument();
     expect(screen.getByTestId('confirm-password-error')).toBeInTheDocument();
 
-    // Đóng form đổi mật khẩu -> form ẩn hoàn toàn
     fireEvent.click(toggleBtn);
     expect(screen.queryByTestId('change-password-form')).not.toBeInTheDocument();
 
-    // Mở lại form -> tất cả ô nhập và lỗi đều được xóa sạch
     fireEvent.click(toggleBtn);
     expect(screen.getByLabelText('Mật khẩu hiện tại')).toHaveValue('');
     expect(screen.getByLabelText('Mật khẩu mới')).toHaveValue('');
@@ -627,5 +446,92 @@ describe('ProfilePage', () => {
     expect(screen.queryByTestId('current-password-error')).not.toBeInTheDocument();
     expect(screen.queryByTestId('new-password-error')).not.toBeInTheDocument();
     expect(screen.queryByTestId('confirm-password-error')).not.toBeInTheDocument();
+  });
+
+  it('renders fallback name for empty fullName and "..." while user is loading', () => {
+    vi.mocked(authHooks.useCurrentUser).mockReturnValue({
+      data: {
+        id: 1,
+        email: 'empty-name@example.com',
+        fullName: '',
+        role: 'USER',
+        tier: 'FREE',
+      },
+      isLoading: false,
+    } as any);
+
+    const { rerender } = renderProfilePage(queryClient);
+
+    const profileSection = screen.getByTestId('edit-profile-section');
+    const nameHeading = within(profileSection).getAllByRole('heading', { level: 2 })[0];
+    expect(nameHeading).toHaveTextContent('Người dùng');
+
+    vi.mocked(authHooks.useCurrentUser).mockReturnValue({
+      data: undefined,
+      isLoading: true,
+    } as any);
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <LanguageProvider>
+            <MemoryRouter initialEntries={['/profile']}>
+              <ProfilePage />
+            </MemoryRouter>
+          </LanguageProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    );
+
+    expect(within(screen.getByTestId('edit-profile-section')).getAllByRole('heading', { level: 2 })[0]).toHaveTextContent('...');
+  });
+
+  it('wraps long unbreakable 64-char fullName inside identity heading', () => {
+    const longName = 'A'.repeat(64);
+    vi.mocked(authHooks.useCurrentUser).mockReturnValue({
+      data: {
+        id: 1,
+        email: 'long-name@example.com',
+        fullName: longName,
+        role: 'USER',
+        tier: 'FREE',
+      },
+      isLoading: false,
+    } as any);
+
+    renderProfilePage(queryClient);
+
+    const profileSection = screen.getByTestId('edit-profile-section');
+    const nameHeading = within(profileSection).getByRole('heading', { level: 2, name: longName });
+    expect(nameHeading).toBeInTheDocument();
+    expect(nameHeading).toHaveClass('[overflow-wrap:anywhere]');
+    expect(nameHeading.closest('.min-w-0')).toBeInTheDocument();
+  });
+
+  it('clears phone error and re-enables save-profile-btn when clearing invalid phoneNumber back to empty', () => {
+    vi.mocked(authHooks.useCurrentUser).mockReturnValue({
+      data: {
+        id: 1,
+        email: 'phone-reset@example.com',
+        fullName: 'Khai Tien Nguyen',
+        phoneNumber: '',
+        role: 'USER',
+        tier: 'FREE',
+      },
+      isLoading: false,
+    } as any);
+
+    renderProfilePage(queryClient);
+
+    const phoneInput = screen.getByLabelText('Số điện thoại');
+    const saveBtn = screen.getByTestId('save-profile-btn');
+
+    fireEvent.change(phoneInput, { target: { value: '123' } });
+    expect(screen.getByText(/Số điện thoại không hợp lệ/i)).toBeInTheDocument();
+    expect(saveBtn).toBeDisabled();
+
+    fireEvent.change(phoneInput, { target: { value: '' } });
+    expect(screen.queryByText(/Số điện thoại không hợp lệ/i)).not.toBeInTheDocument();
+    expect(saveBtn).toBeEnabled();
   });
 });

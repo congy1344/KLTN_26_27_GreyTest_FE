@@ -1,21 +1,17 @@
-import { useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Check, ChevronDown, FileSearch, GitBranch, ListChecks, PlayCircle, Sparkles, Upload } from 'lucide-react';
 import { BrandMark } from '../../../shared/components/BrandMark';
 import { CodeBlock } from '../../../shared/components/CodeBlock';
 import { LanguageToggle } from '../../../shared/components/LanguageToggle';
+import { PublicFooter } from '../../../shared/components/PublicFooter';
 import { Tag } from '../../../shared/components/Tag';
 import { ThemeToggle } from '../../../shared/components/ThemeToggle';
 import { useLanguage } from '../../../shared/i18n/language';
 import { fetchPublicTierPackages, type PublicTierPackage } from '../../payment/api/payment-api';
-
-// Màu nhận diện 3 gói dịch vụ đồng bộ với trang Cài đặt (FREE xám, PLUS tím, PRO vàng).
-const TIER_STYLE = {
-  FREE: { tag: 'bg-neutral-secondary-medium text-heading', check: 'text-body' },
-  PLUS: { tag: 'bg-brand-softer text-fg-brand-strong', check: 'text-fg-brand-strong' },
-  PRO: { tag: 'bg-warning-soft text-fg-warning', check: 'text-fg-warning' },
-} as const;
+import { TIER_STYLE } from '../../payment/tier-style';
+import { LandingSectionNav } from '../components/LandingSectionNav';
 
 // Đoạn mã thật trong dự án mẫu course-registration, dùng để minh hoạ cách GreyTest bám theo từng nhánh.
 const SAMPLE_SOURCE = `private void assertNoResourceConflict(ClassSection section) {
@@ -41,9 +37,12 @@ const SCROLL_SPY_OFFSET = 140;
 /** Trang giới thiệu trước khi đăng nhập: GreyTest làm gì, theo các bước nào, vì sao gọi là grey-box, bảng giá 3 gói và FAQ. */
 export function LandingPage() {
   const { t } = useLanguage();
+  const { hash, key: locationKey } = useLocation();
   const isSignedIn = Boolean(localStorage.getItem('greytest.token'));
   const [activeSection, setActiveSection] = useState<string>('');
+  const [isScrolled, setIsScrolled] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+  const scrollLockUntilRef = useRef(0);
 
   // Lấy cấu hình 3 gói công khai (FREE, PLUS, PRO) để hiển thị giá & hạn mức theo thiết lập mới nhất từ Admin.
   const { data: publicPackages } = useQuery<PublicTierPackage[]>({
@@ -58,6 +57,14 @@ export function LandingPage() {
     if (isSignedIn) return;
 
     const updateActiveSection = () => {
+      const scrolled = window.scrollY > 12;
+      setIsScrolled((prev) => (prev === scrolled ? prev : scrolled));
+
+      // Tạm khóa scroll-spy trong lúc đang cuộn mượt tới mục vừa bấm để pill trượt thẳng, không chớp qua các mục trung gian.
+      if (Date.now() < scrollLockUntilRef.current) {
+        return;
+      }
+
       const scrollHeight = document.documentElement.scrollHeight;
       const atBottom =
         scrollHeight > window.innerHeight &&
@@ -65,7 +72,8 @@ export function LandingPage() {
         window.innerHeight + window.scrollY >= scrollHeight - 24;
 
       if (atBottom) {
-        setActiveSection(SECTION_IDS[SECTION_IDS.length - 1]);
+        const lastId = SECTION_IDS[SECTION_IDS.length - 1];
+        setActiveSection((prev) => (prev === lastId ? prev : lastId));
         return;
       }
 
@@ -79,17 +87,75 @@ export function LandingPage() {
           current = id;
         }
       }
-      setActiveSection(current);
+      setActiveSection((prev) => (prev === current ? prev : current));
+    };
+
+    const releaseScrollLock = () => {
+      scrollLockUntilRef.current = 0;
+    };
+
+    const handleScrollKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key === 'ArrowUp' ||
+        event.key === 'ArrowDown' ||
+        event.key === 'PageUp' ||
+        event.key === 'PageDown' ||
+        event.key === 'Home' ||
+        event.key === 'End' ||
+        event.key === ' '
+      ) {
+        releaseScrollLock();
+      }
     };
 
     updateActiveSection();
     window.addEventListener('scroll', updateActiveSection, { passive: true });
     window.addEventListener('resize', updateActiveSection, { passive: true });
+    window.addEventListener('wheel', releaseScrollLock, { passive: true });
+    window.addEventListener('touchstart', releaseScrollLock, { passive: true });
+    window.addEventListener('keydown', handleScrollKeyDown);
+    window.addEventListener('scrollend', releaseScrollLock, { passive: true });
+
     return () => {
       window.removeEventListener('scroll', updateActiveSection);
       window.removeEventListener('resize', updateActiveSection);
+      window.removeEventListener('wheel', releaseScrollLock);
+      window.removeEventListener('touchstart', releaseScrollLock);
+      window.removeEventListener('keydown', handleScrollKeyDown);
+      window.removeEventListener('scrollend', releaseScrollLock);
     };
   }, [isSignedIn]);
+
+  const scrollToSection = (targetId: string) => {
+    const target = document.getElementById(targetId);
+    if (!target || typeof target.scrollIntoView !== 'function') return;
+    const prefersReducedMotion = Boolean(
+      window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    );
+    target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
+  };
+
+  // Đồng bộ hash trên URL (ví dụ đi từ Footer của trang khác về /#pricing) tới đúng mục trên LandingPage.
+  useEffect(() => {
+    if (isSignedIn || !hash) return;
+    const targetId = hash.slice(1);
+    if (!SECTION_IDS.includes(targetId as (typeof SECTION_IDS)[number])) return;
+
+    scrollLockUntilRef.current = Date.now() + 850;
+    setActiveSection(targetId);
+    scrollToSection(targetId);
+  }, [hash, locationKey, isSignedIn]);
+
+  const handleNavSelect = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
+    event.preventDefault();
+    scrollLockUntilRef.current = Date.now() + 850;
+    setActiveSection(id);
+
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', `#${id}`);
+      scrollToSection(id);
+    }
+  };
 
   // Đã đăng nhập thì vào thẳng danh sách dự án; token hết hạn sẽ được AuthSessionListener đưa về /login.
   if (isSignedIn) return <Navigate to="/projects" replace />;
@@ -128,7 +194,7 @@ export function LandingPage() {
         freePkg?.features && freePkg.features.length > 0
           ? freePkg.features
           : [
-              t(`${freePkg?.quotaLimit ?? 50} lượt gọi AI (hồi lại ${formatResetCycleText(freePkg?.resetCycle)})`, `${freePkg?.quotaLimit ?? 50} AI credits (resets ${formatResetCycleText(freePkg?.resetCycle)})`),
+              t(`${freePkg?.quotaLimit ?? 150} lượt gọi AI (hồi lại ${formatResetCycleText(freePkg?.resetCycle ?? 'MONTHLY')})`, `${freePkg?.quotaLimit ?? 150} AI credits (resets ${formatResetCycleText(freePkg?.resetCycle ?? 'MONTHLY')})`),
               t(`Sinh tối đa ${freePkg?.batchConcurrency ?? 2} batch đồng thời`, `Max ${freePkg?.batchConcurrency ?? 2} concurrent batches`),
               t('Sinh Business Rule, Test Plan, Test Case & Unit Test cơ bản', 'Core Business Rule, Test Plan, Test Case & Unit Test generation'),
             ],
@@ -237,30 +303,25 @@ export function LandingPage() {
     },
   ];
 
+  const navItems = [
+    { id: 'how-it-works', label: t('Cách hoạt động', 'How it works') },
+    { id: 'grey-box', label: 'Grey-box' },
+    { id: 'traceability', label: t('Truy vết', 'Traceability') },
+    { id: 'pricing', label: t('Bảng giá', 'Pricing') },
+    { id: 'faq', label: t('Hỏi đáp', 'FAQ') },
+  ];
+
   return (
     <div className="min-h-[100dvh] bg-neutral-primary text-body">
-      <header className="landing-nav">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-8">
+      <header className="landing-nav" data-scrolled={isScrolled ? 'true' : undefined}>
+        <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-3 px-4 sm:px-8">
           <Link to="/" aria-label="GreyTest" className="rounded-control"><BrandMark size={28} withWordmark /></Link>
-          <nav aria-label={t('Mục trên trang', 'On this page')} className="hidden items-center gap-2 text-sm md:flex">
-            {[
-              { id: 'how-it-works', label: t('Cách hoạt động', 'How it works') },
-              { id: 'grey-box', label: 'Grey-box' },
-              { id: 'traceability', label: t('Truy vết', 'Traceability') },
-              { id: 'pricing', label: t('Bảng giá', 'Pricing') },
-              { id: 'faq', label: 'FAQ' },
-            ].map((item) => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                aria-current={activeSection === item.id ? 'location' : undefined}
-                onClick={() => setActiveSection(item.id)}
-                className="landing-link"
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
+          <LandingSectionNav
+            items={navItems}
+            activeSection={activeSection}
+            ariaLabel={t('Mục trên trang', 'On this page')}
+            onSelect={handleNavSelect}
+          />
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <LanguageToggle />
             <ThemeToggle />
@@ -278,7 +339,7 @@ export function LandingPage() {
             <circle cx="130" cy="150" r="22" style={{ fill: 'var(--band-dot)' }} />
             <circle cx="300" cy="150" r="22" style={{ fill: 'var(--on-band)' }} />
           </svg>
-          <div className="relative mx-auto grid max-w-6xl gap-12 px-4 pb-20 pt-16 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center lg:pt-24">
+          <div className="relative mx-auto grid max-w-[1400px] gap-10 px-4 pb-20 pt-16 sm:px-8 xl:gap-14 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-center lg:pt-24">
             <div className="animate-fade-in-up">
               <h1 className="landing-title">{t('Test sinh ra từ chính mã nguồn', 'Tests that come from your own code')}</h1>
               <p className="landing-lead mt-5 max-w-xl text-lg leading-relaxed">
@@ -294,13 +355,13 @@ export function LandingPage() {
             <div className="animate-fade-in-up delay-2">
               <CodeBlock code={SAMPLE_SOURCE} startLine={SAMPLE_START}
                 title="SectionService.assertNoResourceConflict" meta="IF-2 L143-144"
-                highlight={(line) => line === 143 || line === 144} bodyClassName="max-h-[360px]"
+                highlight={(line) => line === 143 || line === 144} bodyClassName="max-h-[460px]"
                 ariaLabel={t('Ví dụ mã nguồn service', 'Example service code')} />
             </div>
           </div>
         </section>
 
-        <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-8">
+        <section id="how-it-works" className="mx-auto max-w-[1400px] scroll-mt-20 px-4 py-20 sm:px-8">
           <h2 className="landing-h2">{t('Từ mã nguồn tới test chạy thử', 'From source code to tests you can run')}</h2>
           <p className="mt-3 max-w-2xl text-base text-body">{t('Bạn duyệt ở mỗi bước, nên AI không tự ý đổi ý nghĩa nghiệp vụ của dự án.', 'You approve every step, so AI never quietly changes what your business logic means.')}</p>
           <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -318,7 +379,7 @@ export function LandingPage() {
         </section>
 
         <section id="grey-box" className="landing-band-soft scroll-mt-20">
-          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-8 lg:grid-cols-2">
+          <div className="mx-auto grid max-w-[1400px] gap-10 px-4 py-20 sm:px-8 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
             <div>
               <h2 className="landing-h2">{t('Grey-box: nhìn vào mã, kiểm theo hành vi', 'Grey-box: read the code, test the behaviour')}</h2>
               <p className="mt-4 text-base leading-relaxed text-body">
@@ -326,19 +387,19 @@ export function LandingPage() {
                   'Black-box testing cannot see which branches exist. White-box testing takes the code itself as the answer, so wrong code gets wrong tests. GreyTest uses the source to find every branch worth testing, and takes the expected result from the Business Rules you approved.')}
               </p>
             </div>
-            <ul className="grid gap-3 self-center">
+            <ul className="grid min-w-0 gap-3 self-center">
               {[
                 t('Mỗi Business Rule gắn với một nhánh cụ thể và số dòng trong file.', 'Every Business Rule points at a specific branch and line range.'),
                 t('Test Case giữ nguyên dữ liệu và kết quả bạn duyệt, kể cả khi code hiện tại làm khác.', 'Test Cases keep the data and results you approved, even when current code disagrees.'),
                 t('Khi mã nguồn đổi, chỉ phần bị ảnh hưởng được sinh lại.', 'When the source changes, only the affected parts are regenerated.'),
               ].map((item) => (
-                <li key={item} className="landing-point"><Check size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-fg-success-strong" />{item}</li>
+                <li key={item} className="landing-point 2xl:whitespace-nowrap"><Check size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-fg-success-strong" />{item}</li>
               ))}
             </ul>
           </div>
         </section>
 
-        <section id="traceability" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-8">
+        <section id="traceability" className="mx-auto max-w-[1400px] scroll-mt-20 px-4 py-20 sm:px-8">
           <h2 className="landing-h2">{t('Truy vết từ quy tắc tới từng test', 'Trace every rule down to a test')}</h2>
           <p className="mt-3 max-w-2xl text-base text-body">{t('Một ví dụ thật từ dự án đăng ký học phần dùng để thử nghiệm.', 'A real example from the course registration project used in evaluation.')}</p>
           <ol className="landing-trace">
@@ -353,7 +414,7 @@ export function LandingPage() {
         </section>
 
         <section id="pricing" aria-labelledby="landing-pricing-title" className="landing-band-soft scroll-mt-20">
-          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-8">
+          <div className="mx-auto max-w-[1400px] px-4 py-20 sm:px-8">
             <h2 id="landing-pricing-title" className="landing-h2">{t('Các gói dịch vụ GreyTest', 'GreyTest plans')}</h2>
             <p className="mt-3 max-w-2xl text-base text-body">
               {t('Bắt đầu miễn phí với gói FREE, nâng cấp lên PLUS hoặc PRO qua VNPay khi cần thêm lượt gọi AI và xử lý song song.', 'Start free with the FREE plan, then upgrade to PLUS or PRO via VNPay when you need more AI credits and higher concurrency.')}
@@ -405,7 +466,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="faq" aria-labelledby="landing-faq-title" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-8">
+        <section id="faq" aria-labelledby="landing-faq-title" className="mx-auto max-w-[1400px] scroll-mt-20 px-4 py-20 sm:px-8">
           <h2 id="landing-faq-title" className="landing-h2">{t('Câu hỏi thường gặp', 'Frequently asked questions')}</h2>
           <p className="mt-3 max-w-2xl text-base text-body">
             {t('Một số thắc mắc phổ biến trước khi bắt đầu dùng GreyTest cho dự án Spring Boot của bạn.', 'Common questions before getting started with GreyTest on your Spring Boot project.')}
@@ -474,7 +535,7 @@ export function LandingPage() {
         </section>
 
         <section className="landing-hero">
-          <div className="relative mx-auto flex max-w-6xl flex-col sm:flex-row items-start sm:items-center justify-between gap-6 px-4 py-16 sm:px-8">
+          <div className="relative mx-auto flex max-w-[1400px] flex-col sm:flex-row items-start sm:items-center justify-between gap-6 px-4 py-16 sm:px-8">
             <div className="max-w-xl">
               <h2 className="landing-h2 landing-on-band">{t('Thử với dự án Spring Boot của bạn', 'Try it on your Spring Boot project')}</h2>
               <p className="mt-2 text-base landing-on-band">{t('Đăng ký bằng email, Google hoặc GitHub. Dùng miễn phí với gói FREE, nâng cấp PLUS, PRO qua VNPay khi cần thêm lượt.', 'Sign up with email, Google or GitHub. Start free, then upgrade to PLUS or PRO via VNPay when you need more requests.')}</p>
@@ -486,17 +547,7 @@ export function LandingPage() {
         </section>
       </main>
 
-      <footer className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-4 px-4 py-8 text-center sm:text-right text-sm text-body-subtle sm:px-8">
-        <BrandMark size={20} withWordmark className="shrink-0" />
-        <div className="space-y-0.5 text-xs sm:text-sm leading-relaxed">
-          <p>{t('Đồ án tốt nghiệp ngành Kỹ thuật phần mềm · Khoa Công nghệ Thông tin, Trường Đại học Công nghiệp TP. Hồ Chí Minh', 'Software Engineering graduation project · Faculty of Information Technology, Industrial University of Ho Chi Minh City')}</p>
-          <p>
-            <span className="whitespace-nowrap">{t('Huỳnh Công Ý', 'Huynh Cong Y')}</span>
-            {' · '}
-            <span className="whitespace-nowrap">{t('Nguyễn Văn Khải Tiến', 'Nguyen Van Khai Tien')}</span>
-          </p>
-        </div>
-      </footer>
+      <PublicFooter maxWidth="wide" />
     </div>
   );
 }

@@ -233,7 +233,7 @@ export function HelpPage() {
     {
       id: 'account-faq',
       icon: CreditCard,
-      shortLabel: t('Gói dịch vụ & FAQ', 'Plans & FAQ'),
+      shortLabel: t('Gói dịch vụ & Hỏi đáp', 'Plans & FAQ'),
       title: t('8. Quản lý Tài khoản, Gói dịch vụ & Câu hỏi thường gặp', '8. Account, Plans & FAQ'),
       summary: t(
         'Giải đáp nhanh về phạm vi Java hỗ trợ, cách xử lý test fail trong Sandbox và hạn mức gói dịch vụ.',

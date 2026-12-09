@@ -13,9 +13,9 @@ const state = vi.hoisted(() => ({ quota: undefined as UserQuota | undefined, lan
 vi.mock('../hooks/useAuth', () => ({
   useCurrentUser: () => ({ data: { id: 1, email: 'pro@example.com', fullName: 'User', role: 'USER', tier: 'PRO' } }),
   useUserQuota: () => ({ data: state.quota }),
-  useCancelSubscription: () => ({}),
-  useUpdateProfile: () => ({}),
-  useChangePassword: () => ({}),
+  useCancelSubscription: () => ({ isPending: false, isError: false, isSuccess: false, reset: vi.fn(), mutate: vi.fn() }),
+  useUpdateProfile: () => ({ isPending: false, error: null, reset: vi.fn(), mutate: vi.fn() }),
+  useChangePassword: () => ({ isPending: false, isError: false, isSuccess: false, error: null, reset: vi.fn(), mutate: vi.fn() }),
 }));
 vi.mock('../../../shared/components/AppShell', () => ({ AppShell: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));
 vi.mock('../../../shared/i18n/language', () => ({
@@ -33,18 +33,23 @@ beforeEach(() => {
   state.quota = { tier: 'PRO', used: 2020, limit: null, remaining: null, periodStart: '', resetDate: '', exceeded: false };
 });
 afterEach(() => { cleanup(); client.clear(); });
-function show(Page: typeof SettingsPage | typeof ProfilePage) {
-  // Trang Cài đặt đặt khối hạn mức ở tab Gói dịch vụ & Hóa đơn.
-  const entry = Page === SettingsPage ? '/settings?tab=subscription' : '/';
-  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[entry]}><Page /></MemoryRouter></QueryClientProvider>);
-  const heading = screen.getByRole('heading', { name: /Hạn mức sử dụng|Usage quota|Hạn mức gọi AI|AI quota/ });
+
+function showSettingsSubscription() {
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/settings?tab=subscription']}>
+        <SettingsPage />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+  const heading = screen.getByRole('heading', { name: /Hạn mức sử dụng|Usage quota/ });
   return heading.closest('.rounded-base') as HTMLElement;
 }
 
-describe.each([['Settings', SettingsPage], ['Profile', ProfilePage]] as const)('%s quota display', (_name, Page) => {
+describe('Settings quota display', () => {
   it.each(['vi', 'en'])('shows usage and unlimited status without remaining or percentage (%s)', (language) => {
     state.language = language;
-    const quota = show(Page);
+    const quota = showSettingsSubscription();
     expect(quota).toHaveTextContent(language === 'vi' ? 'Đã dùng 2020 lượt' : 'Used 2020 credits');
     expect(within(quota).getByText(language === 'vi' ? 'Không giới hạn' : 'Unlimited')).toBeVisible();
     expect(quota).not.toHaveTextContent(/Còn lại|Remaining|%|\//);
@@ -53,12 +58,27 @@ describe.each([['Settings', SettingsPage], ['Profile', ProfilePage]] as const)('
 
   it.each([17, 0, null])('keeps finite limits and prefers API remaining (%s)', (remaining) => {
     state.quota = { ...state.quota!, used: 30, limit: 100, remaining };
-    const quota = show(Page);
+    const quota = showSettingsSubscription();
     expect(quota).toHaveTextContent('30 / 100 lượt');
     expect(within(quota).getByText('30%')).toBeVisible();
     expect(quota).toHaveTextContent(`Còn lại: ${remaining ?? 70} lượt`);
     expect(quota.querySelector('[style*="width: 30%"]')).toBeInTheDocument();
   });
+});
+
+it('does not render duplicate quota progress card on ProfilePage', () => {
+  state.quota = { tier: 'PRO', used: 30, limit: 100, remaining: 70, periodStart: '2026-10-01', resetDate: '2026-11-01', exceeded: false };
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/profile']}>
+        <ProfilePage />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+  expect(screen.queryByRole('heading', { name: /Hạn mức sử dụng|Usage quota|Hạn mức gọi AI|AI quota/ })).not.toBeInTheDocument();
+  expect(screen.queryByText(/Còn lại:|Remaining:/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Đã sử dụng:|Used:/)).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /Quản lý gói & Hạn mức|Manage Plan & Quota/i })).toHaveAttribute('href', '/settings?tab=subscription');
 });
 
 it('stacks theme and language groups, retaining two choices side by side in each', () => {

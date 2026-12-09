@@ -36,17 +36,43 @@ import { VnpayReturnPage } from './features/payment/pages/VnpayReturnPage';
 import { HelpPage } from './features/legal/pages/HelpPage';
 import { TermsPage } from './features/legal/pages/TermsPage';
 import { PrivacyPage } from './features/legal/pages/PrivacyPage';
+import { AboutPage } from './features/legal/pages/AboutPage';
+import { SecurityPage } from './features/legal/pages/SecurityPage';
+import { ContactPage } from './features/legal/pages/ContactPage';
 import { ForbiddenPage, NotFoundPage } from './shared/pages/ErrorStatusPage';
 import { RouteSeoManager } from './shared/components/RouteSeoManager';
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash, key } = useLocation();
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+    if (typeof window === 'undefined') return;
+
+    if (hash) {
+      const targetId = hash.slice(1);
+      const scrollToTarget = () => {
+        const el = document.getElementById(targetId);
+        if (el && typeof el.scrollIntoView === 'function') {
+          const prefersReducedMotion = Boolean(
+            window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+          );
+          el.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
+          return true;
+        }
+        return false;
+      };
+
+      if (scrollToTarget()) return;
+      const rafId = window.requestAnimationFrame(() => {
+        scrollToTarget();
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
+
+    if (typeof window.scrollTo === 'function') {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
-  }, [pathname]);
+  }, [pathname, hash, key]);
 
   return null;
 }
@@ -92,6 +118,9 @@ export default function App() {
         <Route path="/help" element={<HelpPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/security" element={<SecurityPage />} />
+        <Route path="/contact" element={<ContactPage />} />
         <Route path="/403" element={<ForbiddenPage />} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />

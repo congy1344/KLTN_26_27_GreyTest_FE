@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { ArrowLeft, Settings } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BrandMark } from './BrandMark';
 import { LanguageToggle } from './LanguageToggle';
+import { PublicFooter } from './PublicFooter';
 import { ThemeToggle } from './ThemeToggle';
 import { useLanguage } from '../i18n/language';
 
@@ -17,11 +18,20 @@ interface PublicPageLayoutProps {
  */
 export function PublicPageLayout({ children, maxWidth = 'default', showBackBar }: PublicPageLayoutProps) {
   const { t } = useLanguage();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
   const isAuthenticated =
     typeof window !== 'undefined' && Boolean(localStorage.getItem('greytest.token'));
   const homeTo = isAuthenticated ? '/projects' : '/';
   const shouldShowBackBar = showBackBar ?? maxWidth !== 'narrow';
+  const showFullChrome = maxWidth !== 'narrow';
+
+  const navItems = [
+    { to: '/about', label: t('Về GreyTest', 'About') },
+    { to: '/help', label: t('Hướng dẫn', 'Guide') },
+    { to: '/security', label: t('An toàn', 'Security') },
+    { to: '/contact', label: t('Liên hệ', 'Contact') },
+  ];
 
   const handleBack = () => {
     if (typeof window !== 'undefined' && window.history.length > 1) {
@@ -38,6 +48,21 @@ export function PublicPageLayout({ children, maxWidth = 'default', showBackBar }
           <Link to={homeTo} aria-label="GreyTest" className="rounded-control">
             <BrandMark size={26} withWordmark />
           </Link>
+
+          {showFullChrome && (
+            <nav aria-label={t('Điều hướng công khai', 'Public navigation')} className="hidden items-center gap-1 text-sm md:flex">
+              {navItems.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  aria-current={pathname === item.to ? 'page' : undefined}
+                  className="landing-link"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          )}
 
           <div className="flex items-center gap-1.5 sm:gap-2">
             <LanguageToggle />
@@ -84,6 +109,8 @@ export function PublicPageLayout({ children, maxWidth = 'default', showBackBar }
         )}
         {children}
       </main>
+
+      {showFullChrome && <PublicFooter maxWidth="7xl" />}
     </div>
   );
 }

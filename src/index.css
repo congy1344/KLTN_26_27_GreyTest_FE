@@ -764,10 +764,16 @@ dialog[open] { animation: gt-pop 200ms var(--ease-out-soft) both; }
 /* ===== Trang giới thiệu ===== */
 /* Chỉ trang giới thiệu cuộn mượt khi bấm neo; tắt khi người dùng giảm chuyển động (rule ở precision-lab.css). */
 html:has(.landing-nav) { scroll-behavior: smooth; }
-.landing-nav { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--neutral-primary-soft) 92%, transparent); backdrop-filter: saturate(1.4) blur(10px); box-shadow: 0 1px 0 var(--border-default-subtle); }
-.landing-link { padding: 6px 10px; border-radius: var(--radius-control); color: var(--body); text-decoration: none; transition: color 160ms var(--ease-out-soft), background-color 160ms var(--ease-out-soft); }
-.landing-link:hover { color: var(--heading); }
-.landing-link[aria-current='location'] { color: var(--fg-brand-strong); background: var(--brand-softer); font-weight: 600; }
+.landing-nav { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--neutral-primary-soft) 92%, transparent); backdrop-filter: saturate(1.4) blur(10px); box-shadow: 0 1px 0 var(--border-default-subtle); transition: background-color 220ms var(--ease-out-soft), box-shadow 220ms var(--ease-out-soft); }
+.landing-nav[data-scrolled='true'] { background: color-mix(in srgb, var(--neutral-primary-soft) 96%, transparent); box-shadow: 0 1px 0 var(--border-default-subtle), 0 10px 26px -18px rgb(35 24 80 / 0.28); }
+:root[data-theme='dark'] .landing-nav[data-scrolled='true'] { box-shadow: 0 1px 0 var(--border-default-subtle), 0 12px 28px -18px rgb(0 0 0 / 0.65); }
+.landing-nav-links { position: relative; }
+.landing-nav-pill { position: absolute; top: 0; bottom: 0; left: 0; z-index: 0; border-radius: var(--radius-control); background: var(--brand-softer); pointer-events: none; will-change: transform, width, opacity; transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), width 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms var(--ease-out-soft); }
+.landing-nav-pill[data-instant='true'] { transition: opacity 180ms var(--ease-out-soft); }
+.landing-link { position: relative; z-index: 1; padding: 6px 14px; border-radius: var(--radius-control); font-weight: 500; color: var(--body); text-decoration: none; white-space: nowrap; transition: color 180ms var(--ease-out-soft), background-color 180ms var(--ease-out-soft); }
+.landing-link:hover:not([aria-current='location']):not([aria-current='page']) { color: var(--heading); background: color-mix(in srgb, var(--neutral-secondary-strong) 55%, transparent); }
+.landing-link[aria-current='location'], .landing-link[aria-current='page'] { color: var(--fg-brand-strong); background: var(--brand-softer); }
+.landing-nav-links[data-pill-active='true'] .landing-link[aria-current='location'] { background: transparent; }
 .landing-hero { position: relative; overflow: hidden; background: var(--band); color: var(--on-band); }
 .landing-hero-mark { position: absolute; right: -120px; bottom: -110px; width: 620px; height: 390px; pointer-events: none; opacity: 0.9; }
 .landing-title { margin: 0; font-family: var(--font-display); font-size: clamp(2.5rem, 5.5vw, 4.25rem); font-weight: 700; line-height: 1.02; letter-spacing: -0.035em; color: var(--on-band); text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
@@ -781,7 +787,7 @@ html:has(.landing-nav) { scroll-behavior: smooth; }
 .landing-step:hover { transform: translateY(-3px); box-shadow: var(--shadow-card-hover); }
 .landing-step-icon { display: inline-flex; color: var(--fg-brand-strong); }
 .landing-band-soft { background: var(--neutral-secondary-soft); }
-.landing-point { display: flex; gap: 12px; padding: 16px 20px; border-radius: var(--radius-base); background: var(--neutral-primary-soft); box-shadow: var(--shadow-card); color: var(--body); font-size: 15px; line-height: 1.6; }
+.landing-point { display: flex; gap: 12px; padding: 16px 20px; border-radius: var(--radius-base); background: var(--neutral-primary-soft); box-shadow: var(--shadow-card); color: var(--body); font-size: 15px; line-height: 1.6; text-wrap-style: auto; }
 .landing-trace { margin: 40px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .landing-trace-item { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 20px; border-radius: var(--radius-base); background: var(--neutral-primary-soft); box-shadow: var(--shadow-card); }
 .landing-trace-item:first-child { box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-card); }

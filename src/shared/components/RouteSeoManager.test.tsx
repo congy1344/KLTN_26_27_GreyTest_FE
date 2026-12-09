@@ -65,6 +65,33 @@ describe('RouteSeoManager', () => {
       'href',
       'https://kltn-greytest.duckdns.org/privacy'
     );
+
+    cleanup();
+    renderAt('/about');
+    expect(document.title).toBe('Về GreyTest | GreyTest');
+    expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'index, follow');
+    expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      'https://kltn-greytest.duckdns.org/about'
+    );
+
+    cleanup();
+    renderAt('/security');
+    expect(document.title).toBe('An toàn & Sandbox | GreyTest');
+    expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'index, follow');
+    expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      'https://kltn-greytest.duckdns.org/security'
+    );
+
+    cleanup();
+    renderAt('/contact');
+    expect(document.title).toBe('Liên hệ & Hỗ trợ | GreyTest');
+    expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'index, follow');
+    expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      'https://kltn-greytest.duckdns.org/contact'
+    );
   });
 
   it('sets noindex and omits canonical link on auth, workspace, admin, and error pages', () => {
